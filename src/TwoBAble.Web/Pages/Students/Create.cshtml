@@ -1,0 +1,30 @@
+@page
+@model TwoBAble.Web.Pages.Students.CreateModel
+@{
+    ViewData["Title"] = "New admission";
+}
+<div class="page-heading">
+    <div><p class="eyebrow">Student records</p><h1>New admission</h1><p class="page-intro">Enter the student and primary guardian details to create an office record.</p></div>
+    <a asp-page="Index" class="btn btn-outline-secondary">Back to students</a>
+</div>
+<form method="post" class="form-panel">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <section class="form-section"><h2>Student details</h2><div class="form-grid">
+        <div class="mb-3"><label asp-for="Input.StudentNumber" class="form-label"></label><input asp-for="Input.StudentNumber" class="form-control" autocomplete="off" /><span asp-validation-for="Input.StudentNumber" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="Input.FullName" class="form-label"></label><input asp-for="Input.FullName" class="form-control" autocomplete="name" /><span asp-validation-for="Input.FullName" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="Input.PreferredName" class="form-label"></label><input asp-for="Input.PreferredName" class="form-control" /><span asp-validation-for="Input.PreferredName" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="Input.DateOfBirth" class="form-label"></label><input asp-for="Input.DateOfBirth" class="form-control" /><span asp-validation-for="Input.DateOfBirth" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="Input.AdmissionDate" class="form-label"></label><input asp-for="Input.AdmissionDate" class="form-control" /><span asp-validation-for="Input.AdmissionDate" class="text-danger"></span></div>
+    </div></section>
+    <section class="form-section"><h2>Parent or guardian contact</h2><div class="form-grid">
+        <div class="mb-3"><label asp-for="Input.ContactFullName" class="form-label"></label><input asp-for="Input.ContactFullName" class="form-control" /><span asp-validation-for="Input.ContactFullName" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="Input.ContactRelationship" class="form-label"></label><input asp-for="Input.ContactRelationship" class="form-control" placeholder="For example, parent or guardian" /><span asp-validation-for="Input.ContactRelationship" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="Input.ContactPhoneNumber" class="form-label"></label><input asp-for="Input.ContactPhoneNumber" class="form-control" autocomplete="tel" /><span asp-validation-for="Input.ContactPhoneNumber" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="Input.ContactEmailAddress" class="form-label"></label><input asp-for="Input.ContactEmailAddress" class="form-control" autocomplete="email" /><span asp-validation-for="Input.ContactEmailAddress" class="text-danger"></span></div>
+    </div><div class="check-row">
+        <div class="form-check"><input asp-for="Input.ContactIsPrimary" class="form-check-input" /><label asp-for="Input.ContactIsPrimary" class="form-check-label"></label></div>
+        <div class="form-check"><input asp-for="Input.ContactIsEmergency" class="form-check-input" /><label asp-for="Input.ContactIsEmergency" class="form-check-label"></label></div>
+    </div></section>
+    <div class="form-actions"><a asp-page="Index" class="btn btn-link">Cancel</a><button type="submit" class="btn btn-primary">Save admission</button></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

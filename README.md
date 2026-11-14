@@ -24,14 +24,24 @@ dotnet user-secrets --project src/TwoBAble.Web init
 dotnet user-secrets --project src/TwoBAble.Web set "ConnectionStrings:SchoolDatabase" "Host=localhost;Port=5432;Database=twobable_school;Username=twobable_app;Password=YOUR_LOCAL_PASSWORD"
 ```
 
-Then restore and launch:
+Install the EF CLI and design package, create/apply the first migration, then create the initial Admin account from an interactive terminal:
 
 ```powershell
 dotnet restore TwoBAble.sln
+dotnet tool install --global dotnet-ef --version 10.0.14
+dotnet add src/TwoBAble.Data package Microsoft.EntityFrameworkCore.Design --version 10.0.14
+dotnet ef migrations add InitialSchoolSchema --project src/TwoBAble.Data --startup-project src/TwoBAble.Web --output-dir Persistence/Migrations
+dotnet ef database update --project src/TwoBAble.Data --startup-project src/TwoBAble.Web
+dotnet run --project src/TwoBAble.Web -- --setup-admin
+```
+
+The Admin setup command runs only while the Identity user store is empty. It asks for the Admin email and a password without echoing the password. The web UI does not allow public self-registration. After setup, launch the web app normally:
+
+```powershell
 dotnet run --project src/TwoBAble.Web
 ```
 
-The first-run project is a foundation, not a production-ready school system. No school data tables, admin account, or migration have been created yet. The next implementation step is to define student/admission data, add the first migration, and establish a secure first-Admin provisioning flow. Never expose this development server directly to the public internet.
+The project is a foundation, not a production-ready school system. The student/contact model is ready for the initial Identity and school-data migration. Admission screens, student search, Admin/Clerk account management, record auditing, and deployment hardening remain to be implemented. Never expose this development server directly to the public internet.
 
 ## LAN deployment direction
 

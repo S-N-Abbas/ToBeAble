@@ -1,0 +1,26 @@
+@page "{id:guid}"
+@model TwoBAble.Web.Pages.Students.DetailsModel
+@{
+    ViewData["Title"] = Model.Student.FullName;
+}
+<div class="page-heading">
+    <div><p class="eyebrow">Student record · @Model.Student.StudentNumber</p><h1>@Model.Student.FullName</h1><p class="page-intro">Admission record and office contact details.</p></div>
+    <a asp-page="Index" class="btn btn-outline-secondary">Back to students</a>
+</div>
+@if (TempData["SuccessMessage"] is string message) { <div class="alert alert-success" role="status">@message</div> }
+<section class="details-panel">
+    <div class="detail-header"><div><p class="eyebrow">Enrollment</p><span class="record-status">@Model.Student.Status</span></div><a asp-page="Index" class="btn btn-outline-primary">Student register</a></div>
+    <dl class="detail-grid">
+        <div><dt>Student number</dt><dd>@Model.Student.StudentNumber</dd></div><div><dt>Full name</dt><dd>@Model.Student.FullName</dd></div>
+        <div><dt>Preferred name</dt><dd>@(Model.Student.PreferredName ?? "Not provided")</dd></div>
+        <div><dt>Date of birth</dt><dd>@(Model.Student.DateOfBirth?.ToString("dd MMM yyyy") ?? "Not provided")</dd></div>
+        <div><dt>Admission date</dt><dd>@Model.Student.AdmissionDate.ToString("dd MMM yyyy")</dd></div>
+    </dl>
+</section>
+<section class="details-panel mt-4">
+    <div class="detail-header"><div><p class="eyebrow">Contacts</p><h2>Parent or guardian</h2></div></div>
+    @if (Model.Student.Contacts.Count == 0) { <p class="text-muted">No contact has been recorded.</p> }
+    else { <div class="contact-grid">@foreach (var contact in Model.Student.Contacts) {
+        <article class="contact-card"><h3>@contact.FullName</h3><p>@contact.Relationship</p><dl><div><dt>Phone</dt><dd>@contact.PhoneNumber</dd></div><div><dt>Email</dt><dd>@(contact.EmailAddress ?? "Not provided")</dd></div></dl><div class="check-row">@if (contact.IsPrimaryContact) { <span class="record-status">Primary</span> }@if (contact.IsEmergencyContact) { <span class="record-status">Emergency</span> }</div></article>
+    }</div> }
+</section>

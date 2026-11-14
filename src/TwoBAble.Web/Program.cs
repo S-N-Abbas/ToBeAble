@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using TwoBAble.Core;
 using TwoBAble.Data.Identity;
 using TwoBAble.Data.Persistence;
+using TwoBAble.Web.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,10 +15,19 @@ builder.Services
     .AddDefaultIdentity<ApplicationUser>(options =>
     {
         options.SignIn.RequireConfirmedAccount = false;
-        options.User.RequireUniqueEmail = false;
+        options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = 12;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<SchoolDbContext>();
+
+builder.Services.ConfigureApplicationCookie(options => options.AccessDeniedPath = "/Identity/Account/AccessDenied");
 
 builder.Services.AddAuthorization(options =>
 {
@@ -28,6 +38,12 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddRazorPages();
 
 var app = builder.Build();
+
+if (args is ["--setup-admin"])
+{
+    await InitialAdminSetup.RunAsync(app.Services);
+    return;
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -49,3 +65,5 @@ app.MapRazorPages()
    .WithStaticAssets();
 
 app.Run();
+
+

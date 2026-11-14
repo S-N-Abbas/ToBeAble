@@ -1,0 +1,36 @@
+@page
+@model TwoBAble.Web.Pages.Students.IndexModel
+@{
+    ViewData["Title"] = "Students";
+}
+<div class="page-heading">
+    <div><p class="eyebrow">Student records</p><h1>Students</h1><p class="page-intro">Search the register or add a new admission.</p></div>
+    <a class="btn btn-primary" asp-page="Create">New admission</a>
+</div>
+<form method="get" class="search-panel">
+    <label for="search" class="form-label">Search by student number or name</label>
+    <div class="search-row">
+        <input id="search" name="search" value="@Model.Search" class="form-control" placeholder="For example, ST-001 or Amina Khan" />
+        <button class="btn btn-outline-primary" type="submit">Search</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search)) { <a class="btn btn-link" asp-page="Index">Clear</a> }
+    </div>
+</form>
+<section class="records-panel" aria-label="Student register">
+    <div class="records-panel-heading"><strong>@Model.Students.Count</strong><span>record(s) shown</span></div>
+    @if (Model.Students.Count == 0)
+    {
+        <div class="empty-state"><h2>No student records found</h2><p>Try another search or create the first admission.</p><a asp-page="Create" class="btn btn-primary">Create admission</a></div>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="table align-middle mb-0">
+            <thead><tr><th>Student number</th><th>Student</th><th>Admission date</th><th>Status</th><th></th></tr></thead>
+            <tbody>@foreach (var student in Model.Students) { <tr>
+                <td class="record-number">@student.StudentNumber</td>
+                <td><a class="record-link" asp-page="Details" asp-route-id="@student.Id">@student.FullName</a>@if (!string.IsNullOrWhiteSpace(student.PreferredName)) { <small class="d-block text-muted">Known as @student.PreferredName</small> }</td>
+                <td>@student.AdmissionDate.ToString("dd MMM yyyy")</td><td><span class="record-status">@student.Status</span></td>
+                <td class="text-end"><a asp-page="Details" asp-route-id="@student.Id" class="btn btn-sm btn-outline-secondary">View</a></td>
+            </tr> }</tbody>
+        </table></div>
+    }
+</section>

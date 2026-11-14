@@ -1,0 +1,21 @@
+@page
+@model TwoBAble.Web.Areas.Identity.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+<div class="login-shell">
+    <div class="login-intro">
+        <p class="eyebrow">2 B Able · Office system</p>
+        <h1>Welcome back</h1>
+        <p>Sign in with the account provided by your school Admin.</p>
+    </div>
+    <form method="post" asp-route-returnUrl="@Model.ReturnUrl" class="login-card">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <div class="mb-3"><label asp-for="Input.Email" class="form-label"></label><input asp-for="Input.Email" class="form-control" autocomplete="username" autofocus /><span asp-validation-for="Input.Email" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="Input.Password" class="form-label"></label><input asp-for="Input.Password" class="form-control" autocomplete="current-password" /><span asp-validation-for="Input.Password" class="text-danger"></span></div>
+        <div class="form-check mb-4"><input asp-for="Input.RememberMe" class="form-check-input" /><label asp-for="Input.RememberMe" class="form-check-label"></label></div>
+        <button type="submit" class="btn btn-primary w-100">Sign in</button>
+        <p class="login-help">Need an account? Ask the school Admin.</p>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
