@@ -1,0 +1,14 @@
+@page
+@model TwoBAble.Web.Pages.Staff.IndexModel
+@using TwoBAble.Core.Staff
+@{
+    ViewData["Title"] = "Staff";
+}
+<div class="page-heading"><div><p class="eyebrow">Office module</p><h1>Staff and wages</h1><p class="page-intro">Maintain staff records and view their wage payment history.</p></div><a asp-page="Create" class="btn btn-primary">Add staff member</a></div>
+<form method="get" class="search-panel"><label for="search" class="form-label">Search by staff number, name, or job title</label><div class="search-row"><input id="search" name="search" value="@Model.Search" class="form-control"/><select name="status" class="form-select" asp-items="Html.GetEnumSelectList<StaffStatus>()"><option value="">All statuses</option></select><button class="btn btn-outline-primary">Search</button></div></form>
+<section class="records-panel"><div class="records-panel-heading"><strong>@Model.Staff.Count</strong><span>record(s) shown</span></div>
+    @if (Model.Staff.Count == 0) { <div class="empty-state"><h2>No staff records found</h2><p>Add the first staff member to start keeping employment and wage details.</p><a asp-page="Create" class="btn btn-primary">Add staff member</a></div> }
+    else { <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Staff number</th><th>Name</th><th>Role / job title</th><th>Start date</th><th>Status</th><th></th></tr></thead><tbody>
+        @foreach (var member in Model.Staff) { <tr><td class="record-number">@member.StaffNumber</td><td><a asp-page="Details" asp-route-id="@member.Id" class="record-link">@member.FullName</a>@if (!string.IsNullOrWhiteSpace(member.PreferredName)) { <small class="d-block text-muted">Known as @member.PreferredName</small> }</td><td>@Html.DisplayFor(_ => member.Role)<small class="d-block text-muted">@member.JobTitle</small></td><td>@member.StartDate.ToString("dd MMM yyyy")</td><td><span class="record-status">@Html.DisplayFor(_ => member.Status)</span></td><td class="text-end"><a asp-page="Details" asp-route-id="@member.Id" class="btn btn-sm btn-outline-secondary">View</a></td></tr> }
+    </tbody></table></div> }
+</section>

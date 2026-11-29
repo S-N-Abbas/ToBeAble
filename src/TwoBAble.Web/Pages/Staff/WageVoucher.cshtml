@@ -1,0 +1,8 @@
+@page "{paymentId:guid}"
+@model TwoBAble.Web.Pages.Staff.WageVoucherModel
+@using TwoBAble.Core.Staff
+@{
+    ViewData["Title"] = "Wage voucher " + Model.Payment.VoucherNumber;
+}
+<div class="page-heading wage-voucher-actions"><div><p class="eyebrow">2 B Able · Wage payment voucher</p><h1>@Model.Payment.VoucherNumber</h1></div><div class="d-flex gap-2"><button class="btn btn-primary" onclick="window.print()">Print voucher</button><a asp-page="Wages" asp-route-id="@Model.Payment.StaffMemberId" class="btn btn-outline-secondary">Back to wage history</a></div></div>
+<article class="receipt-sheet"><header><div><strong class="receipt-brand">2 B Able</strong><p>Staff wage payment voucher</p></div><div class="receipt-number"><span>Voucher number</span><strong>@Model.Payment.VoucherNumber</strong><span>@Model.Payment.PaidOn.ToString("dd MMMM yyyy")</span></div></header><hr/><dl class="receipt-details"><div><dt>Staff member</dt><dd>@Model.Payment.StaffMember.FullName</dd></div><div><dt>Staff number</dt><dd>@Model.Payment.StaffMember.StaffNumber</dd></div><div><dt>Pay period</dt><dd>@Model.Payment.PeriodStart.ToString("dd MMM yyyy") to @Model.Payment.PeriodEnd.ToString("dd MMM yyyy")</dd></div><div><dt>Payment method</dt><dd>@Html.DisplayFor(_ => Model.Payment.Method)</dd></div><div><dt>Reference</dt><dd>@(Model.Payment.ReferenceNumber ?? "—")</dd></div><div><dt>Description</dt><dd>@(Model.Payment.Description ?? "Wage payment")</dd></div></dl><div class="receipt-total"><span>Amount paid</span><strong>@Model.Payment.Amount.ToString("N2")</strong></div><footer><span>Recorded by school office</span><span>Staff signature: ____________________</span></footer></article>

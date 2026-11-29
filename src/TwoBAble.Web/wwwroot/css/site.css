@@ -160,4 +160,9 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Seg
 .progress-form { max-width: 900px; margin: 0 auto; }
 .profile-progress-row { padding: .8rem 0; border-top: 1px solid var(--line); }
 .profile-progress-row span { display: block; margin-bottom: .3rem; color: var(--muted); font-size: .86rem; }
-.profile-progress-row p { margin: .25rem 0 0; color: var(--muted); }
+.profile-progress-row p { margin: .25rem 0 0; color: var(--muted); }.staff-form, .wage-form { max-width: 1000px; margin: 0 auto; }
+.staff-form h2, .wage-form h2 { margin-bottom: 1rem; font-size: 1.15rem; }
+.wage-total-card { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 1.25rem 0; padding: 1.1rem 1.4rem; border: 1px solid var(--line); border-radius: 14px; background: #f3faf8; }
+.wage-total-card span { color: var(--muted); }
+.wage-total-card strong { color: var(--ink); font-size: 1.4rem; }
+@media print { .wage-voucher-actions { display: none !important; } }

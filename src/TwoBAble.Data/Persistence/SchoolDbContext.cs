@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using TwoBAble.Core.Admissions;
 using TwoBAble.Core.Students;
+using TwoBAble.Core.Staff;
 using TwoBAble.Data.Identity;
 
 namespace TwoBAble.Data.Persistence;
@@ -10,6 +11,8 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
     : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<Student> Students => Set<Student>();
+    public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
+    public DbSet<WagePayment> WagePayments => Set<WagePayment>();
     public DbSet<StudentContact> StudentContacts => Set<StudentContact>();
     public DbSet<StudentFeeEntry> StudentFeeEntries => Set<StudentFeeEntry>();
     public DbSet<StudentProgressEntry> StudentProgressEntries => Set<StudentProgressEntry>();
@@ -22,6 +25,8 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
         builder.HasSequence<long>("admission_application_number_seq");
         builder.HasSequence<long>("student_number_seq");
         builder.HasSequence<long>("fee_receipt_number_seq");
+        builder.HasSequence<long>("staff_number_seq");
+        builder.HasSequence<long>("wage_voucher_number_seq");
 
         builder.Entity<Student>(entity =>
         {
@@ -90,6 +95,37 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
             entity.Property(x => x.SupportsTried).HasMaxLength(2000);
             entity.Property(x => x.NextSteps).HasMaxLength(2000);
             entity.HasOne(x => x.Student).WithMany(x => x.ProgressEntries).HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<StaffMember>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.StaffNumber).IsUnique();
+            entity.HasIndex(x => x.Status);
+            entity.Property(x => x.StaffNumber).HasMaxLength(32).IsRequired();
+            entity.Property(x => x.FullName).HasMaxLength(160).IsRequired();
+            entity.Property(x => x.PreferredName).HasMaxLength(100);
+            entity.Property(x => x.Role).HasConversion<string>().HasMaxLength(32).IsRequired();
+            entity.Property(x => x.JobTitle).HasMaxLength(120);
+            entity.Property(x => x.PhoneNumber).HasMaxLength(40);
+            entity.Property(x => x.EmailAddress).HasMaxLength(254);
+            entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(16).IsRequired();
+            entity.Property(x => x.PayBasis).HasConversion<string>().HasMaxLength(16);
+            entity.Property(x => x.AgreedPayRate).HasPrecision(12, 2);
+            entity.Property(x => x.Notes).HasMaxLength(2000);
+            entity.HasMany(x => x.WagePayments).WithOne(x => x.StaffMember).HasForeignKey(x => x.StaffMemberId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<WagePayment>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.StaffMemberId, x.PaidOn });
+            entity.HasIndex(x => x.VoucherNumber).IsUnique();
+            entity.Property(x => x.Amount).HasPrecision(12, 2).IsRequired();
+            entity.Property(x => x.Method).HasConversion<string>().HasMaxLength(24).IsRequired();
+            entity.Property(x => x.VoucherNumber).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.ReferenceNumber).HasMaxLength(100);
+            entity.Property(x => x.Description).HasMaxLength(300);
+            entity.ToTable(table => table.HasCheckConstraint("CK_WagePayments_Amount_Positive", "\"Amount\" > 0"));
         });        builder.Entity<AdmissionDocument>(entity =>
         {
             entity.HasKey(x => x.Id);
