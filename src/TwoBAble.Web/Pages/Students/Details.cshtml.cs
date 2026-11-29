@@ -11,11 +11,17 @@ namespace TwoBAble.Web.Pages.Students;
 public sealed class DetailsModel(SchoolDbContext db) : PageModel
 {
     public Student Student { get; private set; } = null!;
+    public decimal TotalCharges => Student.FeeEntries.Where(x => x.EntryType == StudentFeeEntryType.Charge).Sum(x => x.Amount);
+    public decimal TotalPayments => Student.FeeEntries.Where(x => x.EntryType == StudentFeeEntryType.Payment).Sum(x => x.Amount);
+    public decimal Balance => TotalCharges - TotalPayments;
 
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken cancellationToken)
     {
-        var student = await db.Students.AsNoTracking().Include(record => record.Contacts)
-            .SingleOrDefaultAsync(record => record.Id == id, cancellationToken);
+        var student = await db.Students.AsNoTracking()
+            .Include(x => x.Contacts)
+            .Include(x => x.AdmissionApplication)
+            .Include(x => x.FeeEntries)
+            .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (student is null) return NotFound();
         Student = student;
         return Page();

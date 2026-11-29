@@ -1,26 +1,47 @@
 @page "{id:guid}"
 @model TwoBAble.Web.Pages.Students.DetailsModel
+@using TwoBAble.Core.Admissions
+@using TwoBAble.Core.Students
 @{
     ViewData["Title"] = Model.Student.FullName;
+    var admission = Model.Student.AdmissionApplication;
 }
 <div class="page-heading">
-    <div><p class="eyebrow">Student record · @Model.Student.StudentNumber</p><h1>@Model.Student.FullName</h1><p class="page-intro">Admission record and office contact details.</p></div>
-    <a asp-page="Index" class="btn btn-outline-secondary">Back to students</a>
+    <div><p class="eyebrow">Student profile · @Model.Student.StudentNumber</p><h1>@Model.Student.FullName</h1><p class="page-intro">Admission date: @Model.Student.AdmissionDate.ToString("dd MMM yyyy")</p></div>
+    <div class="d-flex gap-2"><a asp-page="Edit" asp-route-id="@Model.Student.Id" class="btn btn-outline-primary">Edit profile</a><a asp-page="FeeAccount" asp-route-id="@Model.Student.Id" class="btn btn-primary">Open fee account</a><a asp-page="Index" class="btn btn-outline-secondary">Back to students</a></div>
 </div>
-@if (TempData["SuccessMessage"] is string message) { <div class="alert alert-success" role="status">@message</div> }
-<section class="details-panel">
-    <div class="detail-header"><div><p class="eyebrow">Enrollment</p><span class="record-status">@Model.Student.Status</span></div><a asp-page="Index" class="btn btn-outline-primary">Student register</a></div>
+<section class="details-panel"><div class="detail-header"><div><p class="eyebrow">Enrollment</p><span class="record-status">@Model.Student.Status</span></div>@if (admission is not null) { <a asp-page="/Admissions/Details" asp-route-id="@admission.Id" class="btn btn-outline-primary">View admission form</a> }</div>
     <dl class="detail-grid">
         <div><dt>Student number</dt><dd>@Model.Student.StudentNumber</dd></div><div><dt>Full name</dt><dd>@Model.Student.FullName</dd></div>
-        <div><dt>Preferred name</dt><dd>@(Model.Student.PreferredName ?? "Not provided")</dd></div>
-        <div><dt>Date of birth</dt><dd>@(Model.Student.DateOfBirth?.ToString("dd MMM yyyy") ?? "Not provided")</dd></div>
-        <div><dt>Admission date</dt><dd>@Model.Student.AdmissionDate.ToString("dd MMM yyyy")</dd></div>
+        <div><dt>Preferred name</dt><dd>@(Model.Student.PreferredName ?? "Not provided")</dd></div><div><dt>Date of birth</dt><dd>@(Model.Student.DateOfBirth?.ToString("dd MMM yyyy") ?? "Not provided")</dd></div>
+        <div><dt>Gender</dt><dd>@(admission?.Gender ?? "Not provided")</dd></div><div><dt>Blood group</dt><dd>@(admission?.BloodGroup ?? "Not provided")</dd></div>
+        <div><dt>Nationality</dt><dd>@(admission?.Nationality ?? "Not provided")</dd></div><div><dt>Fee category</dt><dd>@if (admission is not null) { @if (admission.ApprovedFeeCategory is not null) { @Html.DisplayFor(_ => admission.ApprovedFeeCategory) } else { @Html.DisplayFor(_ => admission.RequestedFeeCategory) } }</dd></div>
     </dl>
 </section>
-<section class="details-panel mt-4">
-    <div class="detail-header"><div><p class="eyebrow">Contacts</p><h2>Parent or guardian</h2></div></div>
+<section class="details-panel mt-4"><div class="detail-header"><div><p class="eyebrow">Learning support</p><h2>Medical and support information</h2></div></div>
+    @if (admission is null) { <p class="text-muted">No linked admission form is available.</p> }
+    else { <dl class="detail-grid">
+        <div><dt>Primary diagnosis</dt><dd>@(admission.PrimaryDiagnosis ?? admission.OtherDiagnosis ?? "Not provided")</dd></div><div><dt>Associated conditions</dt><dd>@(admission.AssociatedConditions ?? "Not provided")</dd></div>
+        <div><dt>Severity</dt><dd>@(admission.Severity?.ToString() ?? "Not provided")</dd></div><div><dt>Current therapies</dt><dd>@(admission.CurrentTherapies ?? "Not provided")</dd></div>
+        <div><dt>Medications</dt><dd>@(admission.CurrentMedications ?? "Not provided")</dd></div><div><dt>Assistive devices</dt><dd>@(admission.AssistiveDevices ?? "Not provided")</dd></div>
+        <div><dt>Allergies / medical alerts</dt><dd>@(admission.AllergiesAndMedicalAlerts ?? "Not provided")</dd></div><div><dt>Emergency medical information</dt><dd>@(admission.EmergencyMedicalInformation ?? "Not provided")</dd></div>
+        <div><dt>Developmental history</dt><dd>@(admission.DevelopmentalHistory ?? "Not provided")</dd></div><div><dt>Behavioural concerns</dt><dd>@(admission.BehaviouralConcerns ?? "Not provided")</dd></div>
+    </dl> }
+</section>
+<section class="details-panel mt-4"><div class="detail-header"><div><p class="eyebrow">Family</p><h2>Address and contacts</h2></div></div>
+    @if (admission is not null) { <p>@admission.ResidentialAddress @admission.ResidentialCity @admission.ResidentialProvince @admission.ResidentialPostalCode</p> }
     @if (Model.Student.Contacts.Count == 0) { <p class="text-muted">No contact has been recorded.</p> }
     else { <div class="contact-grid">@foreach (var contact in Model.Student.Contacts) {
         <article class="contact-card"><h3>@contact.FullName</h3><p>@contact.Relationship</p><dl><div><dt>Phone</dt><dd>@contact.PhoneNumber</dd></div><div><dt>Email</dt><dd>@(contact.EmailAddress ?? "Not provided")</dd></div></dl><div class="check-row">@if (contact.IsPrimaryContact) { <span class="record-status">Primary</span> }@if (contact.IsEmergencyContact) { <span class="record-status">Emergency</span> }</div></article>
     }</div> }
+</section>
+<section class="details-panel mt-4"><div class="detail-header"><div><p class="eyebrow">Family and learning history</p><h2>Background</h2></div></div>
+    @if (admission is not null) { <dl class="detail-grid">
+        <div><dt>Father</dt><dd>@admission.FatherName · @admission.FatherOccupation</dd></div><div><dt>Mother</dt><dd>@admission.MotherName · @admission.MotherOccupation</dd></div>
+        <div><dt>Sibling details</dt><dd>@(admission.SiblingDetails ?? admission.EnrolledSiblingDetails ?? "Not provided")</dd></div><div><dt>Previous school / centre</dt><dd>@(admission.PreviousInstitution ?? "Not provided")</dd></div>
+        <div><dt>Reason for leaving</dt><dd>@(admission.ReasonForLeaving ?? "Not provided")</dd></div><div><dt>Emergency treatment consent</dt><dd>@(admission.MedicalEmergencyConsent ? "Yes" : "No")</dd></div>
+        <div><dt>Photo / video consent</dt><dd>@Html.DisplayFor(_ => admission.PhotoVideoConsent)</dd></div><div><dt>Therapist information sharing</dt><dd>@(admission.TherapistInformationSharingConsent ? "Yes" : "No")</dd></div>
+    </dl> }
+</section><section class="details-panel mt-4"><div class="detail-header"><div><p class="eyebrow">Account snapshot</p><h2>Fees</h2></div><a asp-page="FeeAccount" asp-route-id="@Model.Student.Id" class="btn btn-outline-primary">View ledger</a></div>
+    <dl class="detail-grid"><div><dt>Total charges</dt><dd>@Model.TotalCharges.ToString("N2")</dd></div><div><dt>Total payments</dt><dd>@Model.TotalPayments.ToString("N2")</dd></div><div><dt>Outstanding balance</dt><dd class="@(Model.Balance > 0 ? "balance-due" : "balance-clear")">@Model.Balance.ToString("N2")</dd></div></dl>
 </section>

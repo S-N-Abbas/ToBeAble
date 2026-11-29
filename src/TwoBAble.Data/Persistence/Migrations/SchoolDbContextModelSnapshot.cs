@@ -24,6 +24,8 @@ namespace TwoBAble.Data.Persistence.Migrations
 
             modelBuilder.HasSequence("admission_application_number_seq");
 
+            modelBuilder.HasSequence("fee_receipt_number_seq");
+
             modelBuilder.HasSequence("student_number_seq");
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -547,6 +549,63 @@ namespace TwoBAble.Data.Persistence.Migrations
                     b.ToTable("StudentContacts");
                 });
 
+            modelBuilder.Entity("TwoBAble.Core.Students.StudentFeeEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateOnly>("EntryDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("EntryType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("PaymentMethod")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("ReceiptNumber")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("RecordedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ReferenceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReceiptNumber")
+                        .IsUnique();
+
+                    b.HasIndex("StudentId", "EntryDate");
+
+                    b.ToTable("StudentFeeEntries", t =>
+                        {
+                            t.HasCheckConstraint("CK_StudentFeeEntries_Amount_Positive", "\"Amount\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("TwoBAble.Data.Identity.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -665,7 +724,7 @@ namespace TwoBAble.Data.Persistence.Migrations
             modelBuilder.Entity("TwoBAble.Core.Admissions.AdmissionApplication", b =>
                 {
                     b.HasOne("TwoBAble.Core.Students.Student", "Student")
-                        .WithOne()
+                        .WithOne("AdmissionApplication")
                         .HasForeignKey("TwoBAble.Core.Admissions.AdmissionApplication", "StudentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
@@ -694,6 +753,17 @@ namespace TwoBAble.Data.Persistence.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("TwoBAble.Core.Students.StudentFeeEntry", b =>
+                {
+                    b.HasOne("TwoBAble.Core.Students.Student", "Student")
+                        .WithMany("FeeEntries")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("TwoBAble.Core.Admissions.AdmissionApplication", b =>
                 {
                     b.Navigation("Documents");
@@ -701,7 +771,11 @@ namespace TwoBAble.Data.Persistence.Migrations
 
             modelBuilder.Entity("TwoBAble.Core.Students.Student", b =>
                 {
+                    b.Navigation("AdmissionApplication");
+
                     b.Navigation("Contacts");
+
+                    b.Navigation("FeeEntries");
                 });
 #pragma warning restore 612, 618
         }

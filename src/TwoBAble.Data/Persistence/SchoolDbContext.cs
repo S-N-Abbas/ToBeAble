@@ -11,6 +11,7 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
 {
     public DbSet<Student> Students => Set<Student>();
     public DbSet<StudentContact> StudentContacts => Set<StudentContact>();
+    public DbSet<StudentFeeEntry> StudentFeeEntries => Set<StudentFeeEntry>();
     public DbSet<AdmissionApplication> AdmissionApplications => Set<AdmissionApplication>();
     public DbSet<AdmissionDocument> AdmissionDocuments => Set<AdmissionDocument>();
 
@@ -19,6 +20,7 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
         base.OnModelCreating(builder);
         builder.HasSequence<long>("admission_application_number_seq");
         builder.HasSequence<long>("student_number_seq");
+        builder.HasSequence<long>("fee_receipt_number_seq");
 
         builder.Entity<Student>(entity =>
         {
@@ -29,6 +31,7 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
             entity.Property(x => x.PreferredName).HasMaxLength(100);
             entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(24);
             entity.HasMany(x => x.Contacts).WithOne(x => x.Student).HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasMany(x => x.FeeEntries).WithOne(x => x.Student).HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<StudentContact>(entity =>
@@ -54,13 +57,26 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
             entity.Property(x => x.Severity).HasConversion<string>().HasMaxLength(24);
             entity.Property(x => x.PhotoVideoConsent).HasConversion<string>().HasMaxLength(32);
             entity.Property(x => x.PreferredCommunicationMode).HasConversion<string>().HasMaxLength(24);
-            entity.HasOne(x => x.Student).WithOne().HasForeignKey<AdmissionApplication>(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.Student).WithOne(x => x.AdmissionApplication).HasForeignKey<AdmissionApplication>(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(x => x.StudentId).IsUnique();
             foreach (var name in new[] { nameof(AdmissionApplication.ChildFullName), nameof(AdmissionApplication.FatherName), nameof(AdmissionApplication.MotherName), nameof(AdmissionApplication.GuardianName) })
                 entity.Property<string>(name).HasMaxLength(160);
         });
 
-        builder.Entity<AdmissionDocument>(entity =>
+
+        builder.Entity<StudentFeeEntry>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.StudentId, x.EntryDate });
+            entity.HasIndex(x => x.ReceiptNumber).IsUnique();
+            entity.Property(x => x.EntryType).HasConversion<string>().HasMaxLength(16).IsRequired();
+            entity.Property(x => x.Amount).HasPrecision(12, 2).IsRequired();
+            entity.Property(x => x.Description).HasMaxLength(300).IsRequired();
+            entity.Property(x => x.PaymentMethod).HasConversion<string>().HasMaxLength(24);
+            entity.Property(x => x.ReceiptNumber).HasMaxLength(40);
+            entity.Property(x => x.ReferenceNumber).HasMaxLength(100);
+            entity.ToTable(table => table.HasCheckConstraint("CK_StudentFeeEntries_Amount_Positive", "\"Amount\" > 0"));
+        });        builder.Entity<AdmissionDocument>(entity =>
         {
             entity.HasKey(x => x.Id);
             entity.HasIndex(x => x.AdmissionApplicationId);

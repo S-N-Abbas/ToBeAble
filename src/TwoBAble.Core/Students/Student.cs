@@ -1,3 +1,5 @@
+using TwoBAble.Core.Admissions;
+
 namespace TwoBAble.Core.Students;
 
 public sealed class Student
@@ -10,4 +12,6 @@ public sealed class Student
     public DateOnly AdmissionDate { get; set; }
     public StudentStatus Status { get; set; } = StudentStatus.Active;
     public ICollection<StudentContact> Contacts { get; } = new List<StudentContact>();
+    public ICollection<StudentFeeEntry> FeeEntries { get; } = new List<StudentFeeEntry>();
+    public AdmissionApplication? AdmissionApplication { get; set; }
 }

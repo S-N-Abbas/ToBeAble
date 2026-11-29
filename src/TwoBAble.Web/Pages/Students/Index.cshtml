@@ -4,7 +4,7 @@
     ViewData["Title"] = "Students";
 }
 <div class="page-heading">
-    <div><p class="eyebrow">Student records</p><h1>Students</h1><p class="page-intro">Search the register or add a new admission.</p></div>
+    <div><p class="eyebrow">Student records</p><h1>Students</h1><p class="page-intro">Search student profiles and fee accounts.</p></div>
     <a class="btn btn-primary" asp-page="Create">New admission</a>
 </div>
 <form method="get" class="search-panel">
@@ -24,11 +24,11 @@
     else
     {
         <div class="table-responsive"><table class="table align-middle mb-0">
-            <thead><tr><th>Student number</th><th>Student</th><th>Admission date</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Student number</th><th>Student</th><th>Admission date</th><th>Status</th><th>Balance</th><th></th></tr></thead>
             <tbody>@foreach (var student in Model.Students) { <tr>
                 <td class="record-number">@student.StudentNumber</td>
                 <td><a class="record-link" asp-page="Details" asp-route-id="@student.Id">@student.FullName</a>@if (!string.IsNullOrWhiteSpace(student.PreferredName)) { <small class="d-block text-muted">Known as @student.PreferredName</small> }</td>
-                <td>@student.AdmissionDate.ToString("dd MMM yyyy")</td><td><span class="record-status">@student.Status</span></td>
+                <td>@student.AdmissionDate.ToString("dd MMM yyyy")</td><td><span class="record-status">@student.Status</span></td><td><a asp-page="FeeAccount" asp-route-id="@student.Id">Open account</a></td>
                 <td class="text-end"><a asp-page="Details" asp-route-id="@student.Id" class="btn btn-sm btn-outline-secondary">View</a></td>
             </tr> }</tbody>
         </table></div>
