@@ -166,3 +166,6 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Seg
 .wage-total-card span { color: var(--muted); }
 .wage-total-card strong { color: var(--ink); font-size: 1.4rem; }
 @media print { .wage-voucher-actions { display: none !important; } }
+.expense-form, .maintenance-form { max-width: 1000px; margin: 0 auto; }
+.expense-total { color: var(--ink); font-size: 1.05rem; }
+.preline-text { white-space: pre-line; }

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using TwoBAble.Core.Admissions;
 using TwoBAble.Core.Students;
 using TwoBAble.Core.Staff;
+using TwoBAble.Core.Operations;
 using TwoBAble.Data.Identity;
 
 namespace TwoBAble.Data.Persistence;
@@ -13,6 +14,8 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
     public DbSet<Student> Students => Set<Student>();
     public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
     public DbSet<WagePayment> WagePayments => Set<WagePayment>();
+    public DbSet<ExpenseEntry> ExpenseEntries => Set<ExpenseEntry>();
+    public DbSet<MaintenanceWorkOrder> MaintenanceWorkOrders => Set<MaintenanceWorkOrder>();
     public DbSet<StudentContact> StudentContacts => Set<StudentContact>();
     public DbSet<StudentFeeEntry> StudentFeeEntries => Set<StudentFeeEntry>();
     public DbSet<StudentProgressEntry> StudentProgressEntries => Set<StudentProgressEntry>();
@@ -27,6 +30,8 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
         builder.HasSequence<long>("fee_receipt_number_seq");
         builder.HasSequence<long>("staff_number_seq");
         builder.HasSequence<long>("wage_voucher_number_seq");
+        builder.HasSequence<long>("expense_number_seq");
+        builder.HasSequence<long>("maintenance_work_order_number_seq");
 
         builder.Entity<Student>(entity =>
         {
@@ -126,6 +131,38 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
             entity.Property(x => x.ReferenceNumber).HasMaxLength(100);
             entity.Property(x => x.Description).HasMaxLength(300);
             entity.ToTable(table => table.HasCheckConstraint("CK_WagePayments_Amount_Positive", "\"Amount\" > 0"));
+        });
+        builder.Entity<MaintenanceWorkOrder>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.WorkOrderNumber).IsUnique();
+            entity.HasIndex(x => x.Status);
+            entity.Property(x => x.WorkOrderNumber).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.Title).HasMaxLength(180).IsRequired();
+            entity.Property(x => x.Category).HasConversion<string>().HasMaxLength(24).IsRequired();
+            entity.Property(x => x.Description).HasMaxLength(3000).IsRequired();
+            entity.Property(x => x.Location).HasMaxLength(160);
+            entity.Property(x => x.Priority).HasConversion<string>().HasMaxLength(16).IsRequired();
+            entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+            entity.Property(x => x.AssignedTo).HasMaxLength(160);
+            entity.Property(x => x.Notes).HasMaxLength(2000);
+        });
+
+        builder.Entity<ExpenseEntry>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.ExpenseNumber).IsUnique();
+            entity.HasIndex(x => new { x.ExpenseDate, x.Category });
+            entity.HasIndex(x => x.MaintenanceWorkOrderId);
+            entity.Property(x => x.ExpenseNumber).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.Category).HasConversion<string>().HasMaxLength(32).IsRequired();
+            entity.Property(x => x.Payee).HasMaxLength(160).IsRequired();
+            entity.Property(x => x.Description).HasMaxLength(500).IsRequired();
+            entity.Property(x => x.Amount).HasPrecision(12, 2).IsRequired();
+            entity.Property(x => x.PaymentMethod).HasConversion<string>().HasMaxLength(24).IsRequired();
+            entity.Property(x => x.ReferenceNumber).HasMaxLength(100);
+            entity.ToTable(table => table.HasCheckConstraint("CK_ExpenseEntries_Amount_Positive", "\"Amount\" > 0"));
+            entity.HasOne(x => x.MaintenanceWorkOrder).WithMany(x => x.Expenses).HasForeignKey(x => x.MaintenanceWorkOrderId).OnDelete(DeleteBehavior.SetNull);
         });        builder.Entity<AdmissionDocument>(entity =>
         {
             entity.HasKey(x => x.Id);

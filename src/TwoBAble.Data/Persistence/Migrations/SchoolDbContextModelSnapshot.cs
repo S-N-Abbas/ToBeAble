@@ -24,7 +24,11 @@ namespace TwoBAble.Data.Persistence.Migrations
 
             modelBuilder.HasSequence("admission_application_number_seq");
 
+            modelBuilder.HasSequence("expense_number_seq");
+
             modelBuilder.HasSequence("fee_receipt_number_seq");
+
+            modelBuilder.HasSequence("maintenance_work_order_number_seq");
 
             modelBuilder.HasSequence("staff_number_seq");
 
@@ -471,6 +475,148 @@ namespace TwoBAble.Data.Persistence.Migrations
                     b.HasIndex("AdmissionApplicationId");
 
                     b.ToTable("AdmissionDocuments");
+                });
+
+            modelBuilder.Entity("TwoBAble.Core.Operations.ExpenseEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateOnly>("ExpenseDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ExpenseNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid?>("MaintenanceWorkOrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Payee")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("RecordedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ReferenceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpenseNumber")
+                        .IsUnique();
+
+                    b.HasIndex("MaintenanceWorkOrderId");
+
+                    b.HasIndex("ExpenseDate", "Category");
+
+                    b.ToTable("ExpenseEntries", t =>
+                        {
+                            t.HasCheckConstraint("CK_ExpenseEntries_Amount_Positive", "\"Amount\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("TwoBAble.Core.Operations.MaintenanceWorkOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AssignedTo")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<DateOnly?>("CompletedOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("character varying(3000)");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("ReportedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("ReportedOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("ScheduledFor")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("WorkOrderNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("WorkOrderNumber")
+                        .IsUnique();
+
+                    b.ToTable("MaintenanceWorkOrders");
                 });
 
             modelBuilder.Entity("TwoBAble.Core.Staff.StaffMember", b =>
@@ -940,6 +1086,16 @@ namespace TwoBAble.Data.Persistence.Migrations
                     b.Navigation("AdmissionApplication");
                 });
 
+            modelBuilder.Entity("TwoBAble.Core.Operations.ExpenseEntry", b =>
+                {
+                    b.HasOne("TwoBAble.Core.Operations.MaintenanceWorkOrder", "MaintenanceWorkOrder")
+                        .WithMany("Expenses")
+                        .HasForeignKey("MaintenanceWorkOrderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("MaintenanceWorkOrder");
+                });
+
             modelBuilder.Entity("TwoBAble.Core.Staff.WagePayment", b =>
                 {
                     b.HasOne("TwoBAble.Core.Staff.StaffMember", "StaffMember")
@@ -987,6 +1143,11 @@ namespace TwoBAble.Data.Persistence.Migrations
             modelBuilder.Entity("TwoBAble.Core.Admissions.AdmissionApplication", b =>
                 {
                     b.Navigation("Documents");
+                });
+
+            modelBuilder.Entity("TwoBAble.Core.Operations.MaintenanceWorkOrder", b =>
+                {
+                    b.Navigation("Expenses");
                 });
 
             modelBuilder.Entity("TwoBAble.Core.Staff.StaffMember", b =>
