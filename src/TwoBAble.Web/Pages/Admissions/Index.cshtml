@@ -1,0 +1,14 @@
+@page
+@model TwoBAble.Web.Pages.Admissions.IndexModel
+@using TwoBAble.Core.Admissions
+@{
+    ViewData["Title"] = "Admissions";
+}
+<div class="page-heading"><div><p class="eyebrow">Staff-managed intake</p><h1>Admission forms</h1><p class="page-intro">Save staff-entered forms as drafts, review them, and create a student record only after approval.</p></div><a class="btn btn-primary" asp-page="Create">Start admission form</a></div>
+<form method="get" class="search-panel"><label class="form-label" for="search">Search by application number or child name</label><div class="search-row"><input id="search" name="search" value="@Model.Search" class="form-control"/><select class="form-select" name="status" asp-items="Html.GetEnumSelectList<AdmissionStatus>()"><option value="">All statuses</option></select><button class="btn btn-outline-primary">Filter</button></div></form>
+<section class="records-panel"><div class="records-panel-heading"><strong>@Model.Applications.Count</strong><span>form(s) shown</span></div>
+@if (Model.Applications.Count == 0) { <div class="empty-state"><h2>No admission forms found</h2><p>Start a staff-entered form and save it as a draft.</p><a asp-page="Create" class="btn btn-primary">Start admission form</a></div> }
+else { <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Application</th><th>Child</th><th>Academic year</th><th>Fee category</th><th>Status</th><th>Student ID</th><th></th></tr></thead><tbody>
+@foreach (var app in Model.Applications) { <tr><td class="record-number">@app.ApplicationNumber</td><td>@(app.ChildFullName ?? "Name not entered")</td><td>@(app.AcademicYear ?? "—")</td><td>@Html.DisplayFor(_ => app.RequestedFeeCategory)</td><td><span class="record-status">@Html.DisplayFor(_ => app.Status)</span></td><td>@(app.Student?.StudentNumber ?? "Assigned after approval")</td><td class="text-end"><a asp-page="Details" asp-route-id="@app.Id" class="btn btn-sm btn-outline-secondary">Open</a></td></tr> }
+</tbody></table></div> }
+</section>

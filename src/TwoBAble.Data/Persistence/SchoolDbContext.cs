@@ -1,47 +1,74 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using TwoBAble.Core.Admissions;
 using TwoBAble.Core.Students;
 using TwoBAble.Data.Identity;
 
 namespace TwoBAble.Data.Persistence;
 
-/// <summary>
-/// Shared PostgreSQL database context for school records and user accounts.
-/// Student and identity records share the school's central database.
-/// </summary>
 public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
     : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<Student> Students => Set<Student>();
-
     public DbSet<StudentContact> StudentContacts => Set<StudentContact>();
+    public DbSet<AdmissionApplication> AdmissionApplications => Set<AdmissionApplication>();
+    public DbSet<AdmissionDocument> AdmissionDocuments => Set<AdmissionDocument>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.HasSequence<long>("admission_application_number_seq");
+        builder.HasSequence<long>("student_number_seq");
 
         builder.Entity<Student>(entity =>
         {
-            entity.HasKey(student => student.Id);
-            entity.HasIndex(student => student.StudentNumber).IsUnique();
-            entity.Property(student => student.StudentNumber).HasMaxLength(32).IsRequired();
-            entity.Property(student => student.FullName).HasMaxLength(160).IsRequired();
-            entity.Property(student => student.PreferredName).HasMaxLength(100);
-            entity.Property(student => student.Status).HasConversion<string>().HasMaxLength(24);
-            entity.HasMany(student => student.Contacts)
-                .WithOne(contact => contact.Student)
-                .HasForeignKey(contact => contact.StudentId)
-                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.StudentNumber).IsUnique();
+            entity.Property(x => x.StudentNumber).HasMaxLength(32).IsRequired();
+            entity.Property(x => x.FullName).HasMaxLength(160).IsRequired();
+            entity.Property(x => x.PreferredName).HasMaxLength(100);
+            entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(24);
+            entity.HasMany(x => x.Contacts).WithOne(x => x.Student).HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<StudentContact>(entity =>
         {
-            entity.HasKey(contact => contact.Id);
-            entity.HasIndex(contact => contact.StudentId);
-            entity.Property(contact => contact.FullName).HasMaxLength(160).IsRequired();
-            entity.Property(contact => contact.Relationship).HasMaxLength(80).IsRequired();
-            entity.Property(contact => contact.PhoneNumber).HasMaxLength(40).IsRequired();
-            entity.Property(contact => contact.EmailAddress).HasMaxLength(254);
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.StudentId);
+            entity.Property(x => x.FullName).HasMaxLength(160).IsRequired();
+            entity.Property(x => x.Relationship).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.PhoneNumber).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.EmailAddress).HasMaxLength(254);
+        });
+
+        builder.Entity<AdmissionApplication>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.ApplicationNumber).IsUnique();
+            entity.HasIndex(x => x.Status);
+            entity.Property(x => x.ApplicationNumber).HasMaxLength(32).IsRequired();
+            entity.Property(x => x.AcademicYear).HasMaxLength(32);
+            entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(24);
+            entity.Property(x => x.RequestedFeeCategory).HasConversion<string>().HasMaxLength(24);
+            entity.Property(x => x.ApprovedFeeCategory).HasConversion<string>().HasMaxLength(24);
+            entity.Property(x => x.Severity).HasConversion<string>().HasMaxLength(24);
+            entity.Property(x => x.PhotoVideoConsent).HasConversion<string>().HasMaxLength(32);
+            entity.Property(x => x.PreferredCommunicationMode).HasConversion<string>().HasMaxLength(24);
+            entity.HasOne(x => x.Student).WithOne().HasForeignKey<AdmissionApplication>(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(x => x.StudentId).IsUnique();
+            foreach (var name in new[] { nameof(AdmissionApplication.ChildFullName), nameof(AdmissionApplication.FatherName), nameof(AdmissionApplication.MotherName), nameof(AdmissionApplication.GuardianName) })
+                entity.Property<string>(name).HasMaxLength(160);
+        });
+
+        builder.Entity<AdmissionDocument>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.AdmissionApplicationId);
+            entity.Property(x => x.DocumentType).HasConversion<string>().HasMaxLength(40);
+            entity.Property(x => x.OriginalFileName).HasMaxLength(255).IsRequired();
+            entity.Property(x => x.StorageFileName).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.ContentType).HasMaxLength(100).IsRequired();
+            entity.HasOne(x => x.AdmissionApplication).WithMany(x => x.Documents).HasForeignKey(x => x.AdmissionApplicationId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

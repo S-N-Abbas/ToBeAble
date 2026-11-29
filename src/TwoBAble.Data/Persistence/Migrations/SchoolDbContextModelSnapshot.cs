@@ -22,6 +22,10 @@ namespace TwoBAble.Data.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("admission_application_number_seq");
+
+            modelBuilder.HasSequence("student_number_seq");
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -156,6 +160,311 @@ namespace TwoBAble.Data.Persistence.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("TwoBAble.Core.Admissions.AdmissionApplication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AcademicYear")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("AllergiesAndMedicalAlerts")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("ApplicationDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ApplicationNumber")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ApprovedFeeCategory")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("AssessmentObservations")
+                        .HasColumnType("text");
+
+                    b.Property<string>("AssistiveDevices")
+                        .HasColumnType("text");
+
+                    b.Property<string>("AssociatedConditions")
+                        .HasColumnType("text");
+
+                    b.Property<string>("BehaviouralConcerns")
+                        .HasColumnType("text");
+
+                    b.Property<string>("BloodGroup")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ChildFullName")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CurrentMedications")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CurrentTherapies")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("DeclarationDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DevelopmentalHistory")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly?>("DiagnosisDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("EmergencyMedicalInformation")
+                        .HasColumnType("text");
+
+                    b.Property<string>("EnrolledSiblingDetails")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FamilyIncomeSource")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FatherEmail")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FatherMobile")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FatherName")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("FatherOccupation")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FeeDecisionRemarks")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Gender")
+                        .HasColumnType("text");
+
+                    b.Property<string>("GuardianEmail")
+                        .HasColumnType("text");
+
+                    b.Property<string>("GuardianMobile")
+                        .HasColumnType("text");
+
+                    b.Property<string>("GuardianName")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("GuardianRelationship")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("HasSeparateLegalGuardian")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("HasSiblingAtSchool")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("InformationDeclaredTrue")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("InterviewNotes")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("MedicalEmergencyConsent")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("MotherEmail")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MotherMobile")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MotherName")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("MotherOccupation")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Nationality")
+                        .HasColumnType("text");
+
+                    b.Property<string>("OtherDiagnosis")
+                        .HasColumnType("text");
+
+                    b.Property<string>("OtherInformation")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PermanentAddress")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("PermanentAddressSameAsResidential")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PermanentCity")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PermanentPostalCode")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PermanentProvince")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PhotoVideoConsent")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("PreferredCommunicationMode")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("PreferredContactNumber")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PreferredContactPerson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PreferredHospital")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PreviousInstitution")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PrimaryDiagnosis")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ReasonForLeaving")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecommendedClass")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Religion")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RequestedFeeCategory")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("ResidentialAddress")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ResidentialCity")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ResidentialPostalCode")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ResidentialProvince")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ReviewedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Severity")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<int?>("SiblingCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SiblingDetails")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SignatoryName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid?>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SupportEvidenceNotes")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("TherapistInformationSharingConsent")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationNumber")
+                        .IsUnique();
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("StudentId")
+                        .IsUnique();
+
+                    b.ToTable("AdmissionApplications");
+                });
+
+            modelBuilder.Entity("TwoBAble.Core.Admissions.AdmissionDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AdmissionApplicationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<long>("FileLength")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("StorageFileName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UploadedByUserId")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdmissionApplicationId");
+
+                    b.ToTable("AdmissionDocuments");
                 });
 
             modelBuilder.Entity("TwoBAble.Core.Students.Student", b =>
@@ -353,6 +662,27 @@ namespace TwoBAble.Data.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TwoBAble.Core.Admissions.AdmissionApplication", b =>
+                {
+                    b.HasOne("TwoBAble.Core.Students.Student", "Student")
+                        .WithOne()
+                        .HasForeignKey("TwoBAble.Core.Admissions.AdmissionApplication", "StudentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("TwoBAble.Core.Admissions.AdmissionDocument", b =>
+                {
+                    b.HasOne("TwoBAble.Core.Admissions.AdmissionApplication", "AdmissionApplication")
+                        .WithMany("Documents")
+                        .HasForeignKey("AdmissionApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AdmissionApplication");
+                });
+
             modelBuilder.Entity("TwoBAble.Core.Students.StudentContact", b =>
                 {
                     b.HasOne("TwoBAble.Core.Students.Student", "Student")
@@ -362,6 +692,11 @@ namespace TwoBAble.Data.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("TwoBAble.Core.Admissions.AdmissionApplication", b =>
+                {
+                    b.Navigation("Documents");
                 });
 
             modelBuilder.Entity("TwoBAble.Core.Students.Student", b =>
