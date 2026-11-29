@@ -169,3 +169,14 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Seg
 .expense-form, .maintenance-form { max-width: 1000px; margin: 0 auto; }
 .expense-total { color: var(--ink); font-size: 1.05rem; }
 .preline-text { white-space: pre-line; }
+.report-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin: 1rem 0 1.5rem; }
+.report-summary-grid article { display: flex; flex-direction: column; gap: .35rem; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.report-summary-grid span { color: var(--muted); font-size: .82rem; }
+.report-summary-grid strong { color: var(--ink); font-size: 1.2rem; }
+.report-period { color: var(--muted); }
+.report-section { margin: 1rem 0; padding: 1.25rem; border: 1px solid var(--line); border-radius: 14px; background: #fff; break-inside: avoid; }
+.report-section h2 { margin: 0 0 .8rem; font-size: 1.05rem; }
+.report-chip-list { display: flex; flex-wrap: wrap; gap: .6rem; }
+.report-chip-list span { padding: .4rem .7rem; border: 1px solid var(--line); border-radius: 999px; background: #f8fbfa; }
+@media (max-width: 900px) { .report-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media print { .report-filter, .report-print-button, .site-footer, header { display: none !important; } body { background: #fff !important; } .container { max-width: none !important; } .report-section { margin: .5rem 0; padding: .65rem; } .report-summary-grid article { padding: .5rem; } .page-heading { margin-bottom: .5rem; } }
