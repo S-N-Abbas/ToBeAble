@@ -12,6 +12,7 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
     public DbSet<Student> Students => Set<Student>();
     public DbSet<StudentContact> StudentContacts => Set<StudentContact>();
     public DbSet<StudentFeeEntry> StudentFeeEntries => Set<StudentFeeEntry>();
+    public DbSet<StudentProgressEntry> StudentProgressEntries => Set<StudentProgressEntry>();
     public DbSet<AdmissionApplication> AdmissionApplications => Set<AdmissionApplication>();
     public DbSet<AdmissionDocument> AdmissionDocuments => Set<AdmissionDocument>();
 
@@ -32,6 +33,7 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
             entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(24);
             entity.HasMany(x => x.Contacts).WithOne(x => x.Student).HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
             entity.HasMany(x => x.FeeEntries).WithOne(x => x.Student).HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasMany(x => x.ProgressEntries).WithOne(x => x.Student).HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<StudentContact>(entity =>
@@ -76,6 +78,18 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
             entity.Property(x => x.ReceiptNumber).HasMaxLength(40);
             entity.Property(x => x.ReferenceNumber).HasMaxLength(100);
             entity.ToTable(table => table.HasCheckConstraint("CK_StudentFeeEntries_Amount_Positive", "\"Amount\" > 0"));
+        });
+        builder.Entity<StudentProgressEntry>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.StudentId, x.RecordedOn });
+            entity.Property(x => x.Domain).HasConversion<string>().HasMaxLength(40).IsRequired();
+            entity.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(32).IsRequired();
+            entity.Property(x => x.Goal).HasMaxLength(300).IsRequired();
+            entity.Property(x => x.Observation).HasMaxLength(4000).IsRequired();
+            entity.Property(x => x.SupportsTried).HasMaxLength(2000);
+            entity.Property(x => x.NextSteps).HasMaxLength(2000);
+            entity.HasOne(x => x.Student).WithMany(x => x.ProgressEntries).HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
         });        builder.Entity<AdmissionDocument>(entity =>
         {
             entity.HasKey(x => x.Id);

@@ -13,5 +13,6 @@ public sealed class Student
     public StudentStatus Status { get; set; } = StudentStatus.Active;
     public ICollection<StudentContact> Contacts { get; } = new List<StudentContact>();
     public ICollection<StudentFeeEntry> FeeEntries { get; } = new List<StudentFeeEntry>();
+    public ICollection<StudentProgressEntry> ProgressEntries { get; } = new List<StudentProgressEntry>();
     public AdmissionApplication? AdmissionApplication { get; set; }
 }

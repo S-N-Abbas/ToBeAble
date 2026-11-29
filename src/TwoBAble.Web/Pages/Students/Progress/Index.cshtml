@@ -1,0 +1,15 @@
+@page "{id:guid}"
+@model TwoBAble.Web.Pages.Students.Progress.IndexModel
+@using TwoBAble.Core.Students
+@{
+    ViewData["Title"] = "Progress · " + Model.Student.FullName;
+}
+<div class="page-heading"><div><p class="eyebrow">Individual learning record · @Model.Student.StudentNumber</p><h1>@Model.Student.FullName</h1><p class="page-intro">Dated goals, observations, support strategies, and next steps.</p></div><div class="d-flex gap-2"><a asp-page="Create" asp-route-studentId="@Model.Student.Id" class="btn btn-primary">Add progress entry</a><a asp-page="/Students/Details" asp-route-id="@Model.Student.Id" class="btn btn-outline-secondary">Student profile</a></div></div>
+@if (TempData["SuccessMessage"] is string message) { <div class="alert alert-success" role="status">@message</div> }
+<section class="records-panel"><div class="records-panel-heading"><div><strong>Progress timeline</strong><span> · @Model.Entries.Count record(s)</span></div></div>
+    @if (Model.Entries.Count == 0) { <div class="empty-state"><h2>No progress entries yet</h2><p>Add an observation to start a dated record of the student's learning and support.</p><a asp-page="Create" asp-route-studentId="@Model.Student.Id" class="btn btn-primary">Add the first entry</a></div> }
+    else { <div class="progress-timeline">@foreach (var entry in Model.Entries) {
+        <article class="progress-entry"><div class="progress-entry-meta"><time datetime="@entry.RecordedOn.ToString("yyyy-MM-dd")">@entry.RecordedOn.ToString("dd MMM yyyy")</time><span class="record-status">@Html.DisplayFor(_ => entry.Domain)</span><span class="progress-outcome">@Html.DisplayFor(_ => entry.Outcome)</span></div><h2>@entry.Goal</h2><p class="progress-observation">@entry.Observation</p>@if (!string.IsNullOrWhiteSpace(entry.SupportsTried)) { <div><strong>Support tried</strong><p>@entry.SupportsTried</p></div> }@if (!string.IsNullOrWhiteSpace(entry.NextSteps)) { <div><strong>Next steps</strong><p>@entry.NextSteps</p></div> }@if (entry.ReviewDate is not null) { <small class="text-muted">Review by @entry.ReviewDate.Value.ToString("dd MMM yyyy")</small> }
+        </article>
+    }</div> }
+</section>

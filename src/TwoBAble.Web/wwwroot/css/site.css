@@ -148,3 +148,16 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Seg
 .receipt-sheet footer { margin-top: 2rem; }
 @media (max-width: 720px) { .fee-summary-grid, .fee-entry-grid { grid-template-columns: 1fr; } .receipt-details div { grid-template-columns: 1fr; gap: .15rem; } }
 @media print { header, footer, .receipt-actions, .site-footer { display: none !important; } body { background: #fff !important; } .container { max-width: none !important; } .receipt-sheet { max-width: none; margin: 0; padding: 1rem; border: 0; box-shadow: none; } }
+.progress-timeline { padding: 1.25rem 1.5rem; }
+.progress-entry { position: relative; margin-left: .55rem; padding: 0 0 1.5rem 1.5rem; border-left: 2px solid #d7e7e3; }
+.progress-entry:last-child { padding-bottom: .25rem; border-left-color: transparent; }
+.progress-entry::before { position: absolute; top: .2rem; left: -.42rem; width: .75rem; height: .75rem; border: 2px solid #fff; border-radius: 50%; background: var(--brand); content: ""; box-shadow: 0 0 0 1px #d7e7e3; }
+.progress-entry-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .45rem; color: var(--muted); font-size: .88rem; }
+.progress-outcome { padding: .22rem .6rem; border-radius: 999px; background: #f1f6f5; color: var(--ink); }
+.progress-entry h2 { margin: 0 0 .4rem; font-size: 1.08rem; }
+.progress-entry p { margin: 0 0 .55rem; white-space: pre-line; }
+.progress-observation { color: var(--ink); }
+.progress-form { max-width: 900px; margin: 0 auto; }
+.profile-progress-row { padding: .8rem 0; border-top: 1px solid var(--line); }
+.profile-progress-row span { display: block; margin-bottom: .3rem; color: var(--muted); font-size: .86rem; }
+.profile-progress-row p { margin: .25rem 0 0; color: var(--muted); }

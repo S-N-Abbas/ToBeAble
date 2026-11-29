@@ -42,6 +42,9 @@
         <div><dt>Reason for leaving</dt><dd>@(admission.ReasonForLeaving ?? "Not provided")</dd></div><div><dt>Emergency treatment consent</dt><dd>@(admission.MedicalEmergencyConsent ? "Yes" : "No")</dd></div>
         <div><dt>Photo / video consent</dt><dd>@Html.DisplayFor(_ => admission.PhotoVideoConsent)</dd></div><div><dt>Therapist information sharing</dt><dd>@(admission.TherapistInformationSharingConsent ? "Yes" : "No")</dd></div>
     </dl> }
+</section><section class="details-panel mt-4"><div class="detail-header"><div><p class="eyebrow">Learning journey</p><h2>Academic and developmental progress</h2><p class="form-hint">@Model.Student.ProgressEntries.Count dated progress record(s)</p></div><a asp-page="/Students/Progress/Index" asp-route-id="@Model.Student.Id" class="btn btn-outline-primary">Open progress timeline</a></div>
+    @if (Model.Student.ProgressEntries.Count == 0) { <p class="text-muted">No individual progress observations have been recorded yet.</p> }
+    else { @foreach (var entry in Model.Student.ProgressEntries.OrderByDescending(x => x.RecordedOn).Take(3)) { <div class="profile-progress-row"><span>@entry.RecordedOn.ToString("dd MMM yyyy") · @Html.DisplayFor(_ => entry.Domain)</span><strong>@entry.Goal</strong><p>@entry.Observation</p></div> } }
 </section><section class="details-panel mt-4"><div class="detail-header"><div><p class="eyebrow">Account snapshot</p><h2>Fees</h2></div><a asp-page="FeeAccount" asp-route-id="@Model.Student.Id" class="btn btn-outline-primary">View ledger</a></div>
     <dl class="detail-grid"><div><dt>Total charges</dt><dd>@Model.TotalCharges.ToString("N2")</dd></div><div><dt>Total payments</dt><dd>@Model.TotalPayments.ToString("N2")</dd></div><div><dt>Outstanding balance</dt><dd class="@(Model.Balance > 0 ? "balance-due" : "balance-clear")">@Model.Balance.ToString("N2")</dd></div></dl>
 </section>

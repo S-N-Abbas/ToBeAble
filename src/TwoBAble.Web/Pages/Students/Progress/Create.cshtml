@@ -1,0 +1,18 @@
+@page "{studentId:guid}"
+@model TwoBAble.Web.Pages.Students.Progress.CreateModel
+@using TwoBAble.Core.Students
+@{
+    ViewData["Title"] = "Add progress entry";
+}
+<div class="page-heading"><div><p class="eyebrow">Progress record · @Model.Student.StudentNumber</p><h1>@Model.Student.FullName</h1><p class="page-intro">Add one dated learning observation and any follow-up needed.</p></div><a asp-page="Index" asp-route-id="@Model.Student.Id" class="btn btn-outline-secondary">Cancel</a></div>
+<form method="post" class="details-panel progress-form">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="form-grid"><div class="mb-3"><label asp-for="Input.RecordedOn" class="form-label">Observation date</label><input asp-for="Input.RecordedOn" type="date" class="form-control"/><span asp-validation-for="Input.RecordedOn" class="text-danger"></span></div><div class="mb-3"><label asp-for="Input.Domain" class="form-label">Learning or development area</label><select asp-for="Input.Domain" asp-items="Html.GetEnumSelectList<ProgressDomain>()" class="form-select"></select></div></div>
+    <div class="mb-3"><label asp-for="Input.Goal" class="form-label">Goal or skill being observed</label><input asp-for="Input.Goal" class="form-control" placeholder="Describe the skill in clear, observable terms"/><span asp-validation-for="Input.Goal" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Input.Observation" class="form-label">Observation</label><textarea asp-for="Input.Observation" class="form-control" rows="5" placeholder="What did the student do, in what setting, and with what level of prompting?"></textarea><span asp-validation-for="Input.Observation" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Input.SupportsTried" class="form-label">Supports or strategies tried</label><textarea asp-for="Input.SupportsTried" class="form-control" rows="3" placeholder="Visual schedule, communication aid, verbal or physical prompts, sensory break, etc."></textarea><span asp-validation-for="Input.SupportsTried" class="text-danger"></span></div>
+    <div class="form-grid"><div class="mb-3"><label asp-for="Input.Outcome" class="form-label">Current outcome</label><select asp-for="Input.Outcome" asp-items="Html.GetEnumSelectList<ProgressOutcome>()" class="form-select"></select></div><div class="mb-3"><label asp-for="Input.ReviewDate" class="form-label">Review by (optional)</label><input asp-for="Input.ReviewDate" type="date" class="form-control"/><span asp-validation-for="Input.ReviewDate" class="text-danger"></span></div></div>
+    <div class="mb-3"><label asp-for="Input.NextSteps" class="form-label">Next steps</label><textarea asp-for="Input.NextSteps" class="form-control" rows="3" placeholder="What should staff try or observe next?"></textarea><span asp-validation-for="Input.NextSteps" class="text-danger"></span></div>
+    <div class="form-actions"><a asp-page="Index" asp-route-id="@Model.Student.Id" class="btn btn-link">Cancel</a><button type="submit" class="btn btn-primary">Save progress entry</button></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
