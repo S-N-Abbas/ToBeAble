@@ -53,27 +53,30 @@ public sealed class IndexModel(SchoolDbContext db) : PageModel
         var allPayments = await feeEntries.Where(x => x.EntryType == StudentFeeEntryType.Payment).Select(x => (decimal?)x.Amount).SumAsync(cancellationToken) ?? 0m;
         CurrentFeeBalance = allCharges - allPayments;
 
-        Admissions = await db.AdmissionApplications.AsNoTracking()
+        var admissionCounts = await db.AdmissionApplications.AsNoTracking()
             .Where(x => x.ApplicationDate >= From && x.ApplicationDate <= To)
             .GroupBy(x => x.Status)
-            .Select(group => new StatusSummary(group.Key, group.Count()))
-            .OrderBy(x => x.Status)
+            .Select(group => new { Status = group.Key, Count = group.Count() })
             .ToListAsync(cancellationToken);
+        Admissions = admissionCounts.OrderBy(x => x.Status)
+            .Select(x => new StatusSummary(x.Status, x.Count)).ToList();
 
         var expenseQuery = db.ExpenseEntries.AsNoTracking().Where(x => x.ExpenseDate >= From && x.ExpenseDate <= To);
         ExpensesPaid = await expenseQuery.Select(x => (decimal?)x.Amount).SumAsync(cancellationToken) ?? 0m;
-        ExpensesByCategory = await expenseQuery.GroupBy(x => x.Category)
-            .Select(group => new ExpenseSummary(group.Key, group.Count(), group.Sum(x => x.Amount)))
-            .OrderByDescending(x => x.Total)
+        var expenseGroups = await expenseQuery.GroupBy(x => x.Category)
+            .Select(group => new { Category = group.Key, Count = group.Count(), Total = group.Sum(x => x.Amount) })
             .ToListAsync(cancellationToken);
+        ExpensesByCategory = expenseGroups.OrderByDescending(x => x.Total)
+            .Select(x => new ExpenseSummary(x.Category, x.Count, x.Total)).ToList();
 
         var wageQuery = db.WagePayments.AsNoTracking().Where(x => x.PaidOn >= From && x.PaidOn <= To);
         WagesPaid = await wageQuery.Select(x => (decimal?)x.Amount).SumAsync(cancellationToken) ?? 0m;
-        WagesByStaff = await wageQuery.GroupBy(x => new { x.StaffMemberId, x.StaffMember.StaffNumber, x.StaffMember.FullName })
-            .Select(group => new WageSummary(group.Key.StaffNumber, group.Key.FullName, group.Count(), group.Sum(x => x.Amount)))
+        var wageGroups = await wageQuery.GroupBy(x => new { x.StaffMemberId, x.StaffMember.StaffNumber, x.StaffMember.FullName })
+            .Select(group => new { group.Key.StaffNumber, group.Key.FullName, PaymentCount = group.Count(), Total = group.Sum(x => x.Amount) })
             .OrderByDescending(x => x.Total)
             .Take(50)
             .ToListAsync(cancellationToken);
+        WagesByStaff = wageGroups.Select(x => new WageSummary(x.StaffNumber, x.FullName, x.PaymentCount, x.Total)).ToList();
 
         var balances = db.StudentFeeEntries.AsNoTracking()
             .GroupBy(x => x.StudentId)
@@ -83,25 +86,26 @@ public sealed class IndexModel(SchoolDbContext db) : PageModel
                 Charges = group.Sum(x => x.EntryType == StudentFeeEntryType.Charge ? x.Amount : 0m),
                 Payments = group.Sum(x => x.EntryType == StudentFeeEntryType.Payment ? x.Amount : 0m)
             });
-        StudentsWithBalance = await balances.Join(db.Students.AsNoTracking(), x => x.StudentId, x => x.Id,
+        var balanceRows = await balances.Join(db.Students.AsNoTracking(), x => x.StudentId, x => x.Id,
                 (balance, student) => new { student.Id, student.StudentNumber, student.FullName, Balance = balance.Charges - balance.Payments })
             .Where(x => x.Balance != 0)
             .OrderByDescending(x => x.Balance)
             .Take(50)
-            .Select(x => new FeeBalanceSummary(x.Id, x.StudentNumber, x.FullName, x.Balance))
             .ToListAsync(cancellationToken);
+        StudentsWithBalance = balanceRows.Select(x => new FeeBalanceSummary(x.Id, x.StudentNumber, x.FullName, x.Balance)).ToList();
 
         var openOrders = db.MaintenanceWorkOrders.AsNoTracking()
             .Where(x => x.Status != MaintenanceStatus.Completed && x.Status != MaintenanceStatus.Cancelled);
         OpenWorkOrderCount = await openOrders.CountAsync(cancellationToken);
         OpenWorkOrders = await openOrders.OrderByDescending(x => x.Priority).ThenBy(x => x.ReportedOn).Take(50).ToListAsync(cancellationToken);
 
-        ReviewsDue = await db.StudentProgressEntries.AsNoTracking()
+        var reviewRows = await db.StudentProgressEntries.AsNoTracking()
             .Where(x => x.ReviewDate != null && x.ReviewDate <= To)
             .OrderBy(x => x.ReviewDate)
             .Take(50)
-            .Select(x => new ProgressReviewSummary(x.StudentId, x.Student.StudentNumber, x.Student.FullName, x.Id, x.Goal, x.ReviewDate!.Value))
+            .Select(x => new { x.StudentId, x.Student.StudentNumber, x.Student.FullName, x.Id, x.Goal, ReviewDate = x.ReviewDate!.Value })
             .ToListAsync(cancellationToken);
+        ReviewsDue = reviewRows.Select(x => new ProgressReviewSummary(x.StudentId, x.StudentNumber, x.FullName, x.Id, x.Goal, x.ReviewDate)).ToList();
 
         return Page();
     }
