@@ -30,6 +30,8 @@ namespace TwoBAble.Data.Persistence.Migrations
 
             modelBuilder.HasSequence("maintenance_work_order_number_seq");
 
+            modelBuilder.HasSequence("meeting_record_number_seq");
+
             modelBuilder.HasSequence("staff_number_seq");
 
             modelBuilder.HasSequence("student_number_seq");
@@ -475,6 +477,101 @@ namespace TwoBAble.Data.Persistence.Migrations
                     b.HasIndex("AdmissionApplicationId");
 
                     b.ToTable("AdmissionDocuments");
+                });
+
+            modelBuilder.Entity("TwoBAble.Core.Meetings.MeetingAttendee", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Department")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("JobTitle")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<Guid>("OfficialMeetingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Organization")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OfficialMeetingId", "DisplayOrder");
+
+                    b.ToTable("MeetingAttendees");
+                });
+
+            modelBuilder.Entity("TwoBAble.Core.Meetings.OfficialMeeting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Agenda")
+                        .IsRequired()
+                        .HasMaxLength(6000)
+                        .HasColumnType("character varying(6000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<DateOnly>("MeetingDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("MeetingNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("RecordedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MeetingDate");
+
+                    b.HasIndex("MeetingNumber")
+                        .IsUnique();
+
+                    b.ToTable("OfficialMeetings");
                 });
 
             modelBuilder.Entity("TwoBAble.Core.Operations.ExpenseEntry", b =>
@@ -1247,6 +1344,17 @@ namespace TwoBAble.Data.Persistence.Migrations
                     b.Navigation("AdmissionApplication");
                 });
 
+            modelBuilder.Entity("TwoBAble.Core.Meetings.MeetingAttendee", b =>
+                {
+                    b.HasOne("TwoBAble.Core.Meetings.OfficialMeeting", "OfficialMeeting")
+                        .WithMany("Attendees")
+                        .HasForeignKey("OfficialMeetingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OfficialMeeting");
+                });
+
             modelBuilder.Entity("TwoBAble.Core.Operations.ExpenseEntry", b =>
                 {
                     b.HasOne("TwoBAble.Core.Operations.MaintenanceWorkOrder", "MaintenanceWorkOrder")
@@ -1333,6 +1441,11 @@ namespace TwoBAble.Data.Persistence.Migrations
             modelBuilder.Entity("TwoBAble.Core.Admissions.AdmissionApplication", b =>
                 {
                     b.Navigation("Documents");
+                });
+
+            modelBuilder.Entity("TwoBAble.Core.Meetings.OfficialMeeting", b =>
+                {
+                    b.Navigation("Attendees");
                 });
 
             modelBuilder.Entity("TwoBAble.Core.Operations.MaintenanceWorkOrder", b =>

@@ -1,6 +1,6 @@
 ﻿@{
     var pagePath = ViewContext.RouteData.Values["page"]?.ToString() ?? string.Empty;
-    var portalSections = new[] { "/Admissions", "/Students", "/ClassGroups", "/Staff", "/Expenses", "/Maintenance", "/Reports", "/Settings" };
+    var portalSections = new[] { "/Admissions", "/Students", "/ClassGroups", "/Staff", "/Expenses", "/Maintenance", "/Reports", "/Settings", "/Meetings" };
     Layout = pagePath == "/Index" || portalSections.Any(section => pagePath.StartsWith(section))
         ? "_ManagementLayout"
         : "_Layout";

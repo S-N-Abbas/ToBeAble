@@ -1,0 +1,77 @@
+@page "{id:guid}"
+@model TwoBAble.Web.Pages.Meetings.EditModel
+@{
+    ViewData["Title"] = "Edit meeting record";
+}
+<div class="page-heading"><div><p class="eyebrow">Official meeting · @Model.Meeting.MeetingNumber</p><h1>Edit meeting record</h1></div><a asp-page="Details" asp-route-id="@Model.Meeting.Id" class="btn btn-outline-secondary">Cancel</a></div>
+<form method="post" asp-route-id="@Model.Meeting.Id" class="details-panel meeting-form">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <h2>Meeting details</h2>
+    <div class="form-grid">
+        <div class="mb-3"><label asp-for="Input.Title" class="form-label">Meeting title</label><input asp-for="Input.Title" class="form-control"/><span asp-validation-for="Input.Title" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="Input.MeetingDate" class="form-label">Meeting date</label><input asp-for="Input.MeetingDate" class="form-control"/><span asp-validation-for="Input.MeetingDate" class="text-danger"></span></div>
+        <div class="mb-3"><label asp-for="Input.Location" class="form-label">Location</label><input asp-for="Input.Location" class="form-control"/><span asp-validation-for="Input.Location" class="text-danger"></span></div>
+    </div>
+    <div class="mb-3"><label asp-for="Input.Agenda" class="form-label">Agenda</label><textarea asp-for="Input.Agenda" class="form-control" rows="5"></textarea><span asp-validation-for="Input.Agenda" class="text-danger"></span></div>
+    <div class="mb-4"><label asp-for="Input.Summary" class="form-label">Meeting summary / minutes</label><textarea asp-for="Input.Summary" class="form-control" rows="8"></textarea><span asp-validation-for="Input.Summary" class="text-danger"></span></div>
+    <hr/>
+    <div class="detail-header"><div><p class="eyebrow">Attendance</p><h2>People who attended</h2><p class="form-hint">Record their department and job title at the time of the meeting.</p></div><button type="button" id="addAttendee" class="btn btn-outline-primary">Add attendee</button></div>
+    <div id="attendeeList" class="meeting-attendee-list">
+        @for (var i = 0; i < Model.Input.Attendees.Count; i++)
+        {
+            <section class="meeting-attendee-card" data-attendee-row>
+                <div class="meeting-attendee-heading"><strong>Attendee @(i + 1)</strong><button type="button" class="btn btn-sm btn-link text-danger" data-remove-attendee>Remove</button></div>
+                <div class="form-grid">
+                    <div class="mb-3"><label asp-for="Input.Attendees[i].FullName" class="form-label">Full name</label><input asp-for="Input.Attendees[i].FullName" data-field="FullName" class="form-control"/><span asp-validation-for="Input.Attendees[i].FullName" class="text-danger"></span></div>
+                    <div class="mb-3"><label asp-for="Input.Attendees[i].PhoneNumber" class="form-label">Phone number</label><input asp-for="Input.Attendees[i].PhoneNumber" data-field="PhoneNumber" class="form-control"/><span asp-validation-for="Input.Attendees[i].PhoneNumber" class="text-danger"></span></div>
+                    <div class="mb-3"><label asp-for="Input.Attendees[i].Department" class="form-label">Department</label><input asp-for="Input.Attendees[i].Department" data-field="Department" class="form-control"/><span asp-validation-for="Input.Attendees[i].Department" class="text-danger"></span></div>
+                    <div class="mb-3"><label asp-for="Input.Attendees[i].JobTitle" class="form-label">Job title / role</label><input asp-for="Input.Attendees[i].JobTitle" data-field="JobTitle" class="form-control"/><span asp-validation-for="Input.Attendees[i].JobTitle" class="text-danger"></span></div>
+                    <div class="mb-3"><label asp-for="Input.Attendees[i].Organization" class="form-label">Organization (optional)</label><input asp-for="Input.Attendees[i].Organization" data-field="Organization" class="form-control"/><span asp-validation-for="Input.Attendees[i].Organization" class="text-danger"></span></div>
+                </div>
+            </section>
+        }
+    </div>
+    <template id="attendeeTemplate">
+        <section class="meeting-attendee-card" data-attendee-row>
+            <div class="meeting-attendee-heading"><strong>Attendee</strong><button type="button" class="btn btn-sm btn-link text-danger" data-remove-attendee>Remove</button></div>
+            <div class="form-grid">
+                <div class="mb-3"><label class="form-label">Full name</label><input data-field="FullName" class="form-control" maxlength="160" required/></div>
+                <div class="mb-3"><label class="form-label">Phone number</label><input data-field="PhoneNumber" class="form-control" maxlength="40" required/></div>
+                <div class="mb-3"><label class="form-label">Department</label><input data-field="Department" class="form-control" maxlength="120" required/></div>
+                <div class="mb-3"><label class="form-label">Job title / role</label><input data-field="JobTitle" class="form-control" maxlength="120" required/></div>
+                <div class="mb-3"><label class="form-label">Organization (optional)</label><input data-field="Organization" class="form-control" maxlength="160"/></div>
+            </div>
+        </section>
+    </template>
+    <div class="form-actions"><a asp-page="Details" asp-route-id="@Model.Meeting.Id" class="btn btn-link">Cancel</a><button type="submit" class="btn btn-primary">Save meeting record</button></div>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const list = document.getElementById('attendeeList');
+            const template = document.getElementById('attendeeTemplate');
+            const renumber = () => [...list.querySelectorAll('[data-attendee-row]')].forEach((row, index) => {
+                row.querySelector('strong').textContent = `Attendee ${index + 1}`;
+                row.querySelectorAll('[data-field]').forEach(input => {
+                    const property = input.dataset.field;
+                    const field = `Input.Attendees[${index}].${property}`;
+                    const id = `Input_Attendees_${index}__${property}`;
+                    input.name = field;
+                    input.id = id;
+                    const label = input.closest('.mb-3').querySelector('label');
+                    if (label) label.htmlFor = id;
+                    const validation = input.closest('.mb-3').querySelector('[data-valmsg-for]');
+                    if (validation) validation.dataset.valmsgFor = field;
+                });
+            });
+            document.getElementById('addAttendee').addEventListener('click', () => { list.append(template.content.cloneNode(true)); renumber(); });
+            list.addEventListener('click', event => {
+                const remove = event.target.closest('[data-remove-attendee]');
+                if (!remove) return;
+                remove.closest('[data-attendee-row]').remove();
+                renumber();
+            });
+        })();
+    </script>
+}

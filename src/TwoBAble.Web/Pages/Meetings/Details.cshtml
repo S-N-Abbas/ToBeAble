@@ -1,0 +1,15 @@
+@page "{id:guid}"
+@model TwoBAble.Web.Pages.Meetings.DetailsModel
+@{
+    ViewData["Title"] = Model.Meeting.Title;
+}
+<div class="page-heading meeting-no-print"><div><p class="eyebrow">Official meeting · @Model.Meeting.MeetingNumber</p><h1>@Model.Meeting.Title</h1><p class="page-intro">@Model.Meeting.MeetingDate.ToString("dd MMMM yyyy") · @(Model.Meeting.Location ?? "Location not recorded")</p></div><div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-outline-primary" onclick="window.print()">Print minutes</button><a asp-page="Edit" asp-route-id="@Model.Meeting.Id" class="btn btn-primary">Edit record</a><a asp-page="Index" class="btn btn-outline-secondary">Back to register</a></div></div>
+<article class="details-panel meeting-minutes">
+    <header class="meeting-document-header"><p class="eyebrow">Meeting record · @Model.Meeting.MeetingNumber</p><h2>@Model.Meeting.Title</h2><p>@Model.Meeting.MeetingDate.ToString("dd MMMM yyyy") @if (!string.IsNullOrWhiteSpace(Model.Meeting.Location)) { <span>· @Model.Meeting.Location</span> }</p></header>
+    <section class="meeting-document-section"><h3>Agenda</h3><div class="meeting-prose">@Model.Meeting.Agenda</div></section>
+    <section class="meeting-document-section"><h3>Summary / minutes</h3><div class="meeting-prose">@Model.Meeting.Summary</div></section>
+    <section class="meeting-document-section"><h3>Attendees <span class="text-muted fw-normal">· @Model.Meeting.Attendees.Count</span></h3>
+        @if (Model.Meeting.Attendees.Count == 0) { <p class="text-muted">No attendees recorded.</p> }
+        else { <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Name</th><th>Phone</th><th>Department</th><th>Job title / role</th><th>Organization</th></tr></thead><tbody>@foreach (var attendee in Model.Meeting.Attendees.OrderBy(x => x.DisplayOrder)) { <tr><td>@attendee.FullName</td><td>@attendee.PhoneNumber</td><td>@attendee.Department</td><td>@attendee.JobTitle</td><td>@(attendee.Organization ?? "—")</td></tr> }</tbody></table></div> }
+    </section>
+</article>

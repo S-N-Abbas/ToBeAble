@@ -36,6 +36,7 @@
                     <a class="office-nav-link @(currentPath.StartsWithSegments("/Staff") ? "active" : "")" asp-page="/Staff/Index"><span class="office-nav-icon">♧</span>Staff &amp; wages</a>
                     <a class="office-nav-link @(currentPath.StartsWithSegments("/Expenses") ? "active" : "")" asp-page="/Expenses/Index"><span class="office-nav-icon">¤</span>Expenses</a>
                     <a class="office-nav-link @(currentPath.StartsWithSegments("/Maintenance") ? "active" : "")" asp-page="/Maintenance/Index"><span class="office-nav-icon">⌂</span>Maintenance</a>
+                    <a class="office-nav-link @(currentPath.StartsWithSegments("/Meetings") ? "active" : "")" asp-page="/Meetings/Index"><span class="office-nav-icon">▧</span>Meetings</a>
                     <a class="office-nav-link @(currentPath.StartsWithSegments("/Reports") ? "active" : "")" asp-page="/Reports/Index"><span class="office-nav-icon">▤</span>Reports</a>
                     @if (User.IsInRole("Admin"))
                     {

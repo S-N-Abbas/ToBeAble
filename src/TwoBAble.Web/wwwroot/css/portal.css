@@ -32,6 +32,16 @@
 .office-content > .page-heading { margin-bottom: 1.6rem; }
 .office-footer { padding: .9rem clamp(1rem, 3vw, 2.2rem); border-top: 1px solid #e4eaed; background: #fff; color: #788991; font-size: .75rem; }
 .office-footer span { padding: 0 .25rem; color: #167d78; }
+.meeting-attendee-list { display: grid; gap: 1rem; }
+.meeting-attendee-card { padding: 1rem 1.1rem .35rem; border: 1px solid #dfe8e8; border-radius: 12px; background: #fbfdfd; }
+.meeting-attendee-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .85rem; color: #28434d; font-size: .9rem; }
+.meeting-document-header { padding-bottom: 1.3rem; border-bottom: 1px solid #e1e9e6; }
+.meeting-document-header .eyebrow { color: #167d78; }
+.meeting-document-header h2 { margin: .4rem 0; color: #20313d; font-size: 1.5rem; font-weight: 700; }
+.meeting-document-header p:last-child { margin: 0; color: #687983; }
+.meeting-document-section { margin-top: 1.5rem; }
+.meeting-document-section h3 { margin-bottom: .75rem; font-size: 1rem; font-weight: 700; }
+.meeting-prose { color: #293c45; line-height: 1.7; white-space: pre-wrap; }
 @media (min-width: 992px) { .office-shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); } .office-sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; } }
 @media (max-width: 991.98px) { .office-menu-toggle { display: inline-grid; flex: 0 0 40px; place-items: center; } .office-sidebar { height: 100vh; } .office-user-name { display: none; } }
-@media print { .office-sidebar, .office-topbar, .office-footer { display: none !important; } .office-shell { display: block !important; } .office-main { width: 100% !important; } .office-content { min-height: 0; padding: 0 !important; } body { background: #fff !important; } }
+@media print { .office-sidebar, .office-topbar, .office-footer, .meeting-no-print { display: none !important; } .office-shell { display: block !important; } .office-main { width: 100% !important; } .office-content { min-height: 0; padding: 0 !important; } .meeting-minutes { padding: 0 !important; border: 0 !important; } body { background: #fff !important; } }

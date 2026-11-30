@@ -5,6 +5,7 @@ using TwoBAble.Core.Students;
 using TwoBAble.Core.Staff;
 using TwoBAble.Core.Operations;
 using TwoBAble.Core.Organization;
+using TwoBAble.Core.Meetings;
 using TwoBAble.Data.Identity;
 
 namespace TwoBAble.Data.Persistence;
@@ -25,6 +26,8 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
     public DbSet<StudentProgressEntry> StudentProgressEntries => Set<StudentProgressEntry>();
     public DbSet<AdmissionApplication> AdmissionApplications => Set<AdmissionApplication>();
     public DbSet<AdmissionDocument> AdmissionDocuments => Set<AdmissionDocument>();
+    public DbSet<OfficialMeeting> OfficialMeetings => Set<OfficialMeeting>();
+    public DbSet<MeetingAttendee> MeetingAttendees => Set<MeetingAttendee>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -53,6 +56,7 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
         builder.HasSequence<long>("wage_voucher_number_seq");
         builder.HasSequence<long>("expense_number_seq");
         builder.HasSequence<long>("maintenance_work_order_number_seq");
+        builder.HasSequence<long>("meeting_record_number_seq");
 
         builder.Entity<Student>(entity =>
         {
@@ -118,6 +122,31 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
             entity.HasIndex(x => x.StudentId).IsUnique();
             foreach (var name in new[] { nameof(AdmissionApplication.ChildFullName), nameof(AdmissionApplication.FatherName), nameof(AdmissionApplication.MotherName), nameof(AdmissionApplication.GuardianName) })
                 entity.Property<string>(name).HasMaxLength(160);
+        });
+
+        builder.Entity<OfficialMeeting>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.MeetingNumber).IsUnique();
+            entity.HasIndex(x => x.MeetingDate);
+            entity.Property(x => x.MeetingNumber).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.Title).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.Location).HasMaxLength(160);
+            entity.Property(x => x.Agenda).HasMaxLength(6000).IsRequired();
+            entity.Property(x => x.Summary).HasMaxLength(10000).IsRequired();
+            entity.HasMany(x => x.Attendees).WithOne(x => x.OfficialMeeting)
+                .HasForeignKey(x => x.OfficialMeetingId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<MeetingAttendee>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.OfficialMeetingId, x.DisplayOrder });
+            entity.Property(x => x.FullName).HasMaxLength(160).IsRequired();
+            entity.Property(x => x.PhoneNumber).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.Department).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.JobTitle).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.Organization).HasMaxLength(160);
         });
 
 
