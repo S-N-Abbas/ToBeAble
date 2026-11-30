@@ -1,0 +1,65 @@
+@inject TwoBAble.Web.Infrastructure.SchoolSettingsProvider SchoolSettingsProvider
+@{
+    var schoolSettings = await SchoolSettingsProvider.GetAsync(Context.RequestAborted);
+    var currentPath = Context.Request.Path;
+    var isDashboard = currentPath == "/";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @schoolSettings.DisplayName</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/portal.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/TwoBAble.Web.styles.css" asp-append-version="true" />
+</head>
+<body class="office-portal">
+    <div class="office-shell">
+        <aside class="offcanvas-lg offcanvas-start office-sidebar" tabindex="-1" id="officeSidebar" aria-labelledby="officeSidebarLabel">
+            <div class="offcanvas-header office-sidebar-brand">
+                <a class="office-brand" asp-page="/Index"><span class="brand-mark">2B</span><span id="officeSidebarLabel">@schoolSettings.DisplayName<small>Office portal</small></span></a>
+                <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#officeSidebar" aria-label="Close menu"></button>
+            </div>
+            <div class="offcanvas-body office-sidebar-body">
+                <p class="office-nav-caption">WORKSPACE</p>
+                <nav class="office-nav" aria-label="Main navigation">
+                    <a class="office-nav-link @(isDashboard ? "active" : "")" asp-page="/Index"><span class="office-nav-icon">⌂</span>Dashboard</a>
+                    <a class="office-nav-link @(currentPath.StartsWithSegments("/Admissions") ? "active" : "")" asp-page="/Admissions/Index"><span class="office-nav-icon">▣</span>Admissions</a>
+                    <a class="office-nav-link @(currentPath.StartsWithSegments("/Students") ? "active" : "")" asp-page="/Students/Index"><span class="office-nav-icon">♙</span>Students</a>
+                    <a class="office-nav-link @(currentPath.StartsWithSegments("/ClassGroups") ? "active" : "")" asp-page="/ClassGroups/Index"><span class="office-nav-icon">◇</span>Classes &amp; Groups</a>
+                </nav>
+                <p class="office-nav-caption office-nav-caption-spaced">OPERATIONS</p>
+                <nav class="office-nav" aria-label="School operations">
+                    <a class="office-nav-link @(currentPath.StartsWithSegments("/Staff") ? "active" : "")" asp-page="/Staff/Index"><span class="office-nav-icon">♧</span>Staff &amp; wages</a>
+                    <a class="office-nav-link @(currentPath.StartsWithSegments("/Expenses") ? "active" : "")" asp-page="/Expenses/Index"><span class="office-nav-icon">¤</span>Expenses</a>
+                    <a class="office-nav-link @(currentPath.StartsWithSegments("/Maintenance") ? "active" : "")" asp-page="/Maintenance/Index"><span class="office-nav-icon">⌂</span>Maintenance</a>
+                    <a class="office-nav-link @(currentPath.StartsWithSegments("/Reports") ? "active" : "")" asp-page="/Reports/Index"><span class="office-nav-icon">▤</span>Reports</a>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a class="office-nav-link @(currentPath.StartsWithSegments("/Settings") ? "active" : "")" asp-page="/Settings/Index"><span class="office-nav-icon">⚙</span>Settings</a>
+                    }
+                </nav>
+                <div class="office-sidebar-note"><span class="office-live-dot"></span>Internal management</div>
+            </div>
+        </aside>
+        <div class="office-main">
+            <header class="office-topbar">
+                <button class="office-menu-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#officeSidebar" aria-controls="officeSidebar" aria-label="Open navigation">☰</button>
+                <div class="office-topbar-label"><span>School office</span><strong>@ViewData["Title"]</strong></div>
+                <div class="office-user"><span class="office-user-avatar">@((User.Identity?.Name?.FirstOrDefault() ?? 'U').ToString().ToUpperInvariant())</span><span class="office-user-name">@User.Identity?.Name</span><form method="post" asp-area="Identity" asp-page="/Account/Logout"><button type="submit" class="office-signout">Sign out</button></form></div>
+            </header>
+            <main role="main" class="office-content">
+                @RenderBody()
+            </main>
+            <footer class="office-footer">@schoolSettings.DisplayName <span>·</span> School office portal</footer>
+        </div>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

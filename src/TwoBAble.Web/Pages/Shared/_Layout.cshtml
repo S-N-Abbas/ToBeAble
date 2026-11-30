@@ -24,20 +24,7 @@
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                     <ul class="navbar-nav ms-auto align-items-sm-center">
-                        <li class="nav-item"><a class="nav-link" asp-area="" asp-page="/Index">Dashboard</a></li>
-
-
-                        <li class="nav-item"><a class="nav-link" asp-area="" asp-page="/Admissions/Index">Admissions</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-area="" asp-page="/Students/Index">Students</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-area="" asp-page="/ClassGroups/Index">Classes &amp; Groups</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-area="" asp-page="/Staff/Index">Staff &amp; wages</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-area="" asp-page="/Expenses/Index">Expenses</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-area="" asp-page="/Maintenance/Index">Maintenance</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-area="" asp-page="/Reports/Index">Reports</a></li>
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-area="" asp-page="/Settings/Index">Settings</a></li>
-                        }
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-page="/Privacy">Privacy</a></li>
                         <partial name="_LoginPartial" />
                     </ul>
                 </div>
