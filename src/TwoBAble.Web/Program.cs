@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using TwoBAble.Core;
 using TwoBAble.Data.Identity;
 using TwoBAble.Data.Persistence;
@@ -11,6 +12,8 @@ var connectionString = builder.Configuration.GetConnectionString("SchoolDatabase
     ?? throw new InvalidOperationException("Connection string 'SchoolDatabase' is not configured.");
 
 builder.Services.AddDbContext<SchoolDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<SchoolSettingsProvider>();
 builder.Services
     .AddDefaultIdentity<ApplicationUser>(options =>
     {

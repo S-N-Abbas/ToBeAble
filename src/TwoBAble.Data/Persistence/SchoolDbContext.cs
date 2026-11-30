@@ -4,6 +4,7 @@ using TwoBAble.Core.Admissions;
 using TwoBAble.Core.Students;
 using TwoBAble.Core.Staff;
 using TwoBAble.Core.Operations;
+using TwoBAble.Core.Organization;
 using TwoBAble.Data.Identity;
 
 namespace TwoBAble.Data.Persistence;
@@ -12,6 +13,7 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
     : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<Student> Students => Set<Student>();
+    public DbSet<SchoolSettings> SchoolSettings => Set<SchoolSettings>();
     public DbSet<ClassGroup> ClassGroups => Set<ClassGroup>();
     public DbSet<StudentClassPlacement> StudentClassPlacements => Set<StudentClassPlacement>();
     public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
@@ -27,6 +29,23 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<SchoolSettings>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.DisplayName).HasMaxLength(160).IsRequired();
+            entity.Property(x => x.FullLegalName).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.AddressLine1).HasMaxLength(180);
+            entity.Property(x => x.AddressLine2).HasMaxLength(180);
+            entity.Property(x => x.City).HasMaxLength(100);
+            entity.Property(x => x.StateOrProvince).HasMaxLength(100);
+            entity.Property(x => x.PostalCode).HasMaxLength(24);
+            entity.Property(x => x.Country).HasMaxLength(100);
+            entity.Property(x => x.PrimaryPhone).HasMaxLength(40);
+            entity.Property(x => x.SecondaryPhone).HasMaxLength(40);
+            entity.Property(x => x.EmailAddress).HasMaxLength(254);
+            entity.Property(x => x.Website).HasMaxLength(200);
+            entity.Property(x => x.RegistrationNumber).HasMaxLength(100);
+        });
         builder.HasSequence<long>("admission_application_number_seq");
         builder.HasSequence<long>("student_number_seq");
         builder.HasSequence<long>("fee_receipt_number_seq");
