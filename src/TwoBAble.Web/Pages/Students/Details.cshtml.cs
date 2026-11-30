@@ -22,6 +22,7 @@ public sealed class DetailsModel(SchoolDbContext db) : PageModel
             .Include(x => x.AdmissionApplication)
             .Include(x => x.FeeEntries)
             .Include(x => x.ProgressEntries)
+            .Include(x => x.ClassPlacements).ThenInclude(x => x.ClassGroup)
             .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (student is null) return NotFound();
         Student = student;

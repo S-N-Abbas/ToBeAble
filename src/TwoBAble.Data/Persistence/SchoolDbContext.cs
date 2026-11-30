@@ -12,6 +12,8 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
     : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<Student> Students => Set<Student>();
+    public DbSet<ClassGroup> ClassGroups => Set<ClassGroup>();
+    public DbSet<StudentClassPlacement> StudentClassPlacements => Set<StudentClassPlacement>();
     public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
     public DbSet<WagePayment> WagePayments => Set<WagePayment>();
     public DbSet<ExpenseEntry> ExpenseEntries => Set<ExpenseEntry>();
@@ -54,6 +56,30 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
             entity.Property(x => x.Relationship).HasMaxLength(80).IsRequired();
             entity.Property(x => x.PhoneNumber).HasMaxLength(40).IsRequired();
             entity.Property(x => x.EmailAddress).HasMaxLength(254);
+        });
+
+        builder.Entity<ClassGroup>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.AcademicYear, x.Name }).IsUnique();
+            entity.HasIndex(x => x.IsActive);
+            entity.Property(x => x.Name).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.AcademicYear).HasMaxLength(32).IsRequired();
+            entity.Property(x => x.Type).HasConversion<string>().HasMaxLength(24).IsRequired();
+            entity.Property(x => x.Notes).HasMaxLength(2000);
+            entity.HasOne(x => x.LeadTeacher).WithMany().HasForeignKey(x => x.LeadTeacherId).OnDelete(DeleteBehavior.SetNull);
+            entity.ToTable(table => table.HasCheckConstraint("CK_ClassGroups_Capacity_Positive", "\"Capacity\" IS NULL OR \"Capacity\" > 0"));
+        });
+
+        builder.Entity<StudentClassPlacement>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.StudentId, x.EndDate }).HasFilter("\"EndDate\" IS NULL").IsUnique();
+            entity.HasIndex(x => new { x.ClassGroupId, x.EndDate });
+            entity.Property(x => x.Notes).HasMaxLength(1000);
+            entity.HasOne(x => x.Student).WithMany(x => x.ClassPlacements).HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.ClassGroup).WithMany(x => x.StudentPlacements).HasForeignKey(x => x.ClassGroupId).OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table => table.HasCheckConstraint("CK_StudentClassPlacements_DateRange", "\"EndDate\" IS NULL OR \"EndDate\" >= \"StartDate\""));
         });
 
         builder.Entity<AdmissionApplication>(entity =>

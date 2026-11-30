@@ -18,6 +18,12 @@
         <div><dt>Nationality</dt><dd>@(admission?.Nationality ?? "Not provided")</dd></div><div><dt>Fee category</dt><dd>@if (admission is not null) { @if (admission.ApprovedFeeCategory is not null) { @Html.DisplayFor(_ => admission.ApprovedFeeCategory) } else { @Html.DisplayFor(_ => admission.RequestedFeeCategory) } }</dd></div>
     </dl>
 </section>
+<section class="details-panel mt-4"><div class="detail-header"><div><p class="eyebrow">Class placement</p><h2>Current class or group</h2></div></div>
+@{ var currentPlacement = Model.Student.ClassPlacements.Where(x => x.EndDate is null).OrderByDescending(x => x.StartDate).FirstOrDefault(); }
+@if (currentPlacement is null) { <p class="text-muted">This student is not assigned to a class or group yet. <a asp-page="Edit" asp-route-id="@Model.Student.Id">Assign one from the student profile.</a></p> }
+else { <dl class="detail-grid"><div><dt>Class or group</dt><dd><a asp-page="/ClassGroups/Details" asp-route-id="@currentPlacement.ClassGroupId">@currentPlacement.ClassGroup.Name</a></dd></div><div><dt>Academic year</dt><dd>@currentPlacement.ClassGroup.AcademicYear</dd></div><div><dt>Type</dt><dd>@Html.DisplayFor(_ => currentPlacement.ClassGroup.Type)</dd></div><div><dt>Assigned since</dt><dd>@currentPlacement.StartDate.ToString("dd MMM yyyy")</dd></div></dl> }
+@if (Model.Student.ClassPlacements.Any(x => x.EndDate is not null)) { <details class="mt-3"><summary>Previous class assignments</summary><ul class="mt-2">@foreach (var oldPlacement in Model.Student.ClassPlacements.Where(x => x.EndDate is not null).OrderByDescending(x => x.StartDate)) { <li>@oldPlacement.ClassGroup.Name · @oldPlacement.ClassGroup.AcademicYear (@oldPlacement.StartDate.ToString("dd MMM yyyy") – @oldPlacement.EndDate!.Value.ToString("dd MMM yyyy"))</li> }</ul></details> }
+</section>
 <section class="details-panel mt-4"><div class="detail-header"><div><p class="eyebrow">Learning support</p><h2>Medical and support information</h2></div></div>
     @if (admission is null) { <p class="text-muted">No linked admission form is available.</p> }
     else { <dl class="detail-grid">

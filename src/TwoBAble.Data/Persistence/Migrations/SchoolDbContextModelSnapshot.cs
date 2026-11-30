@@ -757,6 +757,61 @@ namespace TwoBAble.Data.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TwoBAble.Core.Students.ClassGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AcademicYear")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int?>("Capacity")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("LeadTeacherId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive");
+
+                    b.HasIndex("LeadTeacherId");
+
+                    b.HasIndex("AcademicYear", "Name")
+                        .IsUnique();
+
+                    b.ToTable("ClassGroups", t =>
+                        {
+                            t.HasCheckConstraint("CK_ClassGroups_Capacity_Positive", "\"Capacity\" IS NULL OR \"Capacity\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("TwoBAble.Core.Students.Student", b =>
                 {
                     b.Property<Guid>("Id")
@@ -794,6 +849,42 @@ namespace TwoBAble.Data.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Students");
+                });
+
+            modelBuilder.Entity("TwoBAble.Core.Students.StudentClassPlacement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClassGroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClassGroupId", "EndDate");
+
+                    b.HasIndex("StudentId", "EndDate")
+                        .IsUnique()
+                        .HasFilter("\"EndDate\" IS NULL");
+
+                    b.ToTable("StudentClassPlacements", t =>
+                        {
+                            t.HasCheckConstraint("CK_StudentClassPlacements_DateRange", "\"EndDate\" IS NULL OR \"EndDate\" >= \"StartDate\"");
+                        });
                 });
 
             modelBuilder.Entity("TwoBAble.Core.Students.StudentContact", b =>
@@ -1107,6 +1198,35 @@ namespace TwoBAble.Data.Persistence.Migrations
                     b.Navigation("StaffMember");
                 });
 
+            modelBuilder.Entity("TwoBAble.Core.Students.ClassGroup", b =>
+                {
+                    b.HasOne("TwoBAble.Core.Staff.StaffMember", "LeadTeacher")
+                        .WithMany()
+                        .HasForeignKey("LeadTeacherId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("LeadTeacher");
+                });
+
+            modelBuilder.Entity("TwoBAble.Core.Students.StudentClassPlacement", b =>
+                {
+                    b.HasOne("TwoBAble.Core.Students.ClassGroup", "ClassGroup")
+                        .WithMany("StudentPlacements")
+                        .HasForeignKey("ClassGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TwoBAble.Core.Students.Student", "Student")
+                        .WithMany("ClassPlacements")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ClassGroup");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("TwoBAble.Core.Students.StudentContact", b =>
                 {
                     b.HasOne("TwoBAble.Core.Students.Student", "Student")
@@ -1155,9 +1275,16 @@ namespace TwoBAble.Data.Persistence.Migrations
                     b.Navigation("WagePayments");
                 });
 
+            modelBuilder.Entity("TwoBAble.Core.Students.ClassGroup", b =>
+                {
+                    b.Navigation("StudentPlacements");
+                });
+
             modelBuilder.Entity("TwoBAble.Core.Students.Student", b =>
                 {
                     b.Navigation("AdmissionApplication");
+
+                    b.Navigation("ClassPlacements");
 
                     b.Navigation("Contacts");
 
