@@ -42,6 +42,18 @@
 .meeting-document-section { margin-top: 1.5rem; }
 .meeting-document-section h3 { margin-bottom: .75rem; font-size: 1rem; font-weight: 700; }
 .meeting-prose { color: #293c45; line-height: 1.7; white-space: pre-wrap; }
+.admission-print-header { margin-bottom: 1.3rem; padding-bottom: 1rem; border-bottom: 2px solid #1d4c56; }
+.admission-print-header .eyebrow { color: #167d78; }
+.admission-print-header h1 { margin: .35rem 0 .7rem; font-size: 1.8rem; font-weight: 750; }
+.admission-print-header p { margin: .2rem 0; color: #40545d; }
+.admission-print-section { margin-top: 1.2rem; padding-top: .8rem; border-top: 1px solid #dbe5e3; break-inside: avoid; }
+.admission-print-section h2 { margin-bottom: .8rem; font-size: 1rem; font-weight: 750; }
+.admission-print-document .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem 1.2rem; }
+.admission-print-document .detail-grid dt { font-size: .68rem; }
+.admission-print-document .detail-grid dd { font-size: .83rem; font-weight: 500; white-space: pre-wrap; }
+.admission-signature-line { display: grid; grid-template-columns: 2fr 1fr; gap: 3rem; margin: 2.8rem 0 1rem; }
+.admission-signature-line span { padding-top: .35rem; border-top: 1px solid #6b7d83; font-size: .78rem; }
 @media (min-width: 992px) { .office-shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); } .office-sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; } }
 @media (max-width: 991.98px) { .office-menu-toggle { display: inline-grid; flex: 0 0 40px; place-items: center; } .office-sidebar { height: 100vh; } .office-user-name { display: none; } }
 @media print { .office-sidebar, .office-topbar, .office-footer, .meeting-no-print { display: none !important; } .office-shell { display: block !important; } .office-main { width: 100% !important; } .office-content { min-height: 0; padding: 0 !important; } .meeting-minutes { padding: 0 !important; border: 0 !important; } body { background: #fff !important; } }
+@media print { .admission-print-actions { display: none !important; } .admission-print-document { padding: 0 !important; border: 0 !important; } .admission-internal-section { border: 1px dashed #88999e; padding: .75rem; } .admission-print-section { break-inside: auto; } .admission-print-document .detail-grid { gap: .45rem .9rem; } }

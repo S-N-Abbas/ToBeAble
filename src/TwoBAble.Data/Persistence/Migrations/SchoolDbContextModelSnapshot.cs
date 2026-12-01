@@ -574,6 +574,46 @@ namespace TwoBAble.Data.Persistence.Migrations
                     b.ToTable("OfficialMeetings");
                 });
 
+            modelBuilder.Entity("TwoBAble.Core.Operations.ExpenseAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("ExpenseEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("FileLength")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("StorageFileName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UploadedByUserId")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpenseEntryId");
+
+                    b.ToTable("ExpenseAttachments");
+                });
+
             modelBuilder.Entity("TwoBAble.Core.Operations.ExpenseEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1355,6 +1395,17 @@ namespace TwoBAble.Data.Persistence.Migrations
                     b.Navigation("OfficialMeeting");
                 });
 
+            modelBuilder.Entity("TwoBAble.Core.Operations.ExpenseAttachment", b =>
+                {
+                    b.HasOne("TwoBAble.Core.Operations.ExpenseEntry", "ExpenseEntry")
+                        .WithMany("Attachments")
+                        .HasForeignKey("ExpenseEntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ExpenseEntry");
+                });
+
             modelBuilder.Entity("TwoBAble.Core.Operations.ExpenseEntry", b =>
                 {
                     b.HasOne("TwoBAble.Core.Operations.MaintenanceWorkOrder", "MaintenanceWorkOrder")
@@ -1446,6 +1497,11 @@ namespace TwoBAble.Data.Persistence.Migrations
             modelBuilder.Entity("TwoBAble.Core.Meetings.OfficialMeeting", b =>
                 {
                     b.Navigation("Attendees");
+                });
+
+            modelBuilder.Entity("TwoBAble.Core.Operations.ExpenseEntry", b =>
+                {
+                    b.Navigation("Attachments");
                 });
 
             modelBuilder.Entity("TwoBAble.Core.Operations.MaintenanceWorkOrder", b =>

@@ -29,19 +29,17 @@ public sealed class CreateModel(SchoolDbContext db, IWebHostEnvironment environm
 
         Existing = await db.AdmissionApplications.Include(x => x.Documents).SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (Existing is null) return NotFound();
-        if (Existing.Status != AdmissionStatus.Draft) return RedirectToPage("Details", new { id });
         CopyToInput(Existing);
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync(Guid? id, string command, CancellationToken cancellationToken)
     {
-        var isDraft = command == "draft";
-        if (isDraft) ModelState.Clear();
-        else if (!ModelState.IsValid) return Page();
-
         var app = id is null ? null : await db.AdmissionApplications.Include(x => x.Documents).SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
-        if (id is not null && (app is null || app.Status != AdmissionStatus.Draft)) return NotFound();
+        if (id is not null && app is null) return NotFound();
+        var isDraft = command == "draft" && (app is null || app.Status == AdmissionStatus.Draft);
+        if (isDraft) ModelState.Clear();
+        else if (!ModelState.IsValid) { Existing = app; return Page(); }
 
         if (!isDraft)
         {
@@ -56,6 +54,9 @@ public sealed class CreateModel(SchoolDbContext db, IWebHostEnvironment environm
             if (!ModelState.IsValid) { Existing = app; return Page(); }
         }
 
+        ValidateUploads();
+        if (!ModelState.IsValid) { Existing = app; return Page(); }
+
         app ??= new AdmissionApplication
         {
             ApplicationNumber = await NextNumberAsync("admission_application_number_seq", "2BA-APP", cancellationToken),
@@ -66,7 +67,8 @@ public sealed class CreateModel(SchoolDbContext db, IWebHostEnvironment environm
             CreatedByUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
         };
         MapToEntity(Input, app);
-        app.Status = AdmissionStatus.Draft;
+        var shouldSubmit = app.Status == AdmissionStatus.Draft && !isDraft;
+        if (shouldSubmit) app.Status = AdmissionStatus.Submitted;
         app.UpdatedAtUtc = DateTime.UtcNow;
         if (id is null) db.AdmissionApplications.Add(app);
 
@@ -95,13 +97,24 @@ public sealed class CreateModel(SchoolDbContext db, IWebHostEnvironment environm
             throw;
         }
 
-        TempData["SuccessMessage"] = isDraft ? "Draft saved. No Student ID has been assigned." : "Form saved and submitted for review. No Student ID has been assigned.";
-        if (!isDraft)
-        {
-            app.Status = AdmissionStatus.Submitted;
-            await db.SaveChangesAsync(cancellationToken);
-        }
+        TempData["SuccessMessage"] = isDraft
+            ? "Draft saved. No Student ID has been assigned."
+            : shouldSubmit
+                ? "Form saved and submitted for review. No Student ID has been assigned."
+                : "Admission details updated. The existing admission status was kept.";
         return RedirectToPage("Details", new { id = app.Id });
+    }
+
+    private void ValidateUploads()
+    {
+        foreach (var upload in new[] { Input.ChildPhotograph, Input.BirthCertificate, Input.MedicalReport, Input.AddressProof, Input.IncomeProof, Input.PreviousSchoolRecord, Input.ImmunisationRecord })
+        {
+            if (upload is null || upload.Length == 0) continue;
+            var extension = Path.GetExtension(upload.FileName).ToLowerInvariant();
+            if (upload.Length > MaxFileBytes) ModelState.AddModelError(string.Empty, $"{Path.GetFileName(upload.FileName)}: file must be 10 MB or smaller.");
+            if (!AllowedExtensions.Contains(extension)) ModelState.AddModelError(string.Empty, $"{Path.GetFileName(upload.FileName)}: only PDF, JPG, and PNG files are accepted.");
+            if (Input.ChildPhotograph == upload && extension == ".pdf") ModelState.AddModelError(string.Empty, "Child photograph must be a JPG or PNG image.");
+        }
     }
 
     private async Task<string> NextNumberAsync(string sequence, string prefix, CancellationToken cancellationToken)

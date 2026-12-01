@@ -20,6 +20,7 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
     public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
     public DbSet<WagePayment> WagePayments => Set<WagePayment>();
     public DbSet<ExpenseEntry> ExpenseEntries => Set<ExpenseEntry>();
+    public DbSet<ExpenseAttachment> ExpenseAttachments => Set<ExpenseAttachment>();
     public DbSet<MaintenanceWorkOrder> MaintenanceWorkOrders => Set<MaintenanceWorkOrder>();
     public DbSet<StudentContact> StudentContacts => Set<StudentContact>();
     public DbSet<StudentFeeEntry> StudentFeeEntries => Set<StudentFeeEntry>();
@@ -237,7 +238,19 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
             entity.Property(x => x.ReferenceNumber).HasMaxLength(100);
             entity.ToTable(table => table.HasCheckConstraint("CK_ExpenseEntries_Amount_Positive", "\"Amount\" > 0"));
             entity.HasOne(x => x.MaintenanceWorkOrder).WithMany(x => x.Expenses).HasForeignKey(x => x.MaintenanceWorkOrderId).OnDelete(DeleteBehavior.SetNull);
-        });        builder.Entity<AdmissionDocument>(entity =>
+            entity.HasMany(x => x.Attachments).WithOne(x => x.ExpenseEntry).HasForeignKey(x => x.ExpenseEntryId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ExpenseAttachment>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.ExpenseEntryId);
+            entity.Property(x => x.OriginalFileName).HasMaxLength(255).IsRequired();
+            entity.Property(x => x.StorageFileName).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.ContentType).HasMaxLength(100).IsRequired();
+        });
+
+        builder.Entity<AdmissionDocument>(entity =>
         {
             entity.HasKey(x => x.Id);
             entity.HasIndex(x => x.AdmissionApplicationId);

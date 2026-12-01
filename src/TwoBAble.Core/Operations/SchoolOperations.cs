@@ -36,4 +36,18 @@ public sealed class ExpenseEntry
     public MaintenanceWorkOrder? MaintenanceWorkOrder { get; set; }
     public string? RecordedByUserId { get; set; }
     public DateTime CreatedAtUtc { get; set; }
+    public ICollection<ExpenseAttachment> Attachments { get; } = new List<ExpenseAttachment>();
+}
+
+public sealed class ExpenseAttachment
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ExpenseEntryId { get; set; }
+    public required string OriginalFileName { get; set; }
+    public required string StorageFileName { get; set; }
+    public required string ContentType { get; set; }
+    public long FileLength { get; set; }
+    public DateTime UploadedAtUtc { get; set; }
+    public string? UploadedByUserId { get; set; }
+    public ExpenseEntry ExpenseEntry { get; set; } = null!;
 }

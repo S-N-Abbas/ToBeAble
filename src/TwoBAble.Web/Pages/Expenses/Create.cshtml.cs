@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using TwoBAble.Core.Operations;
 using TwoBAble.Data.Persistence;
@@ -10,8 +11,14 @@ using TwoBAble.Data.Persistence;
 namespace TwoBAble.Web.Pages.Expenses;
 
 [Authorize(Policy = "OfficeStaff")]
-public sealed class CreateModel(SchoolDbContext db) : PageModel
+[RequestSizeLimit(110 * 1024 * 1024)]
+[RequestFormLimits(MultipartBodyLengthLimit = 110 * 1024 * 1024)]
+public sealed class CreateModel(SchoolDbContext db, IWebHostEnvironment environment) : PageModel
 {
+    private const long MaxFileBytes = 10 * 1024 * 1024;
+    private const int MaxAttachmentCount = 10;
+    private static readonly HashSet<string> AllowedExtensions = [".pdf", ".jpg", ".jpeg", ".png"];
+
     [BindProperty] public ExpenseInput Input { get; set; } = new();
     public IReadOnlyList<MaintenanceWorkOrder> WorkOrders { get; private set; } = [];
 
@@ -26,6 +33,7 @@ public sealed class CreateModel(SchoolDbContext db) : PageModel
 
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
+        ValidateAttachments();
         if (Input.Amount is null or <= 0 or > 9999999999.99m) ModelState.AddModelError("Input.Amount", "Enter an amount greater than zero and within the supported limit.");
         if (Input.ExpenseDate is null) ModelState.AddModelError("Input.ExpenseDate", "Enter the expense date.");
         if (!ModelState.IsValid)
@@ -49,8 +57,19 @@ public sealed class CreateModel(SchoolDbContext db) : PageModel
             MaintenanceWorkOrderId = Input.MaintenanceWorkOrderId,
             RecordedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier), CreatedAtUtc = DateTime.UtcNow
         };
-        db.ExpenseEntries.Add(entry);
-        await db.SaveChangesAsync(cancellationToken);
+        var savedFiles = new List<string>();
+        try
+        {
+            await SaveAttachmentsAsync(entry, savedFiles, cancellationToken);
+            db.ExpenseEntries.Add(entry);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            foreach (var filePath in savedFiles)
+                if (System.IO.File.Exists(filePath)) System.IO.File.Delete(filePath);
+            throw;
+        }
         TempData["SuccessMessage"] = $"Expense {entry.ExpenseNumber} recorded.";
         return entry.MaintenanceWorkOrderId is Guid workOrderId
             ? RedirectToPage("/Maintenance/Details", new { id = workOrderId })
@@ -64,6 +83,48 @@ public sealed class CreateModel(SchoolDbContext db) : PageModel
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+    private void ValidateAttachments()
+    {
+        var files = Input.InvoiceFiles.Where(x => x is not null && x.Length > 0).ToList();
+        if (files.Count > MaxAttachmentCount)
+            ModelState.AddModelError("Input.InvoiceFiles", $"Attach no more than {MaxAttachmentCount} invoice files to one expense.");
+        foreach (var file in files)
+        {
+            var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+            if (!AllowedExtensions.Contains(extension))
+                ModelState.AddModelError("Input.InvoiceFiles", $"{Path.GetFileName(file.FileName)}: only PDF, JPG, and PNG files are accepted.");
+            if (file.Length > MaxFileBytes)
+                ModelState.AddModelError("Input.InvoiceFiles", $"{Path.GetFileName(file.FileName)}: each file must be 10 MB or smaller.");
+        }
+    }
+
+    private async Task SaveAttachmentsAsync(ExpenseEntry entry, List<string> savedFiles, CancellationToken cancellationToken)
+    {
+        var folder = Path.Combine(environment.ContentRootPath, "App_Data", "ExpenseDocuments");
+        foreach (var upload in Input.InvoiceFiles.Where(x => x is not null && x.Length > 0))
+        {
+            var extension = Path.GetExtension(upload.FileName).ToLowerInvariant();
+            var storageName = $"{Guid.NewGuid():N}{extension}";
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, storageName);
+            await using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true))
+                await upload.CopyToAsync(stream, cancellationToken);
+            savedFiles.Add(path);
+            var originalName = Path.GetFileName(upload.FileName);
+            originalName = new string(originalName.Where(character => !char.IsControl(character)).ToArray());
+            if (originalName.Length > 255) originalName = originalName[..255];
+            entry.Attachments.Add(new ExpenseAttachment
+            {
+                OriginalFileName = string.IsNullOrWhiteSpace(originalName) ? "invoice" + extension : originalName,
+                StorageFileName = storageName,
+                ContentType = extension switch { ".pdf" => "application/pdf", ".png" => "image/png", _ => "image/jpeg" },
+                FileLength = upload.Length,
+                UploadedAtUtc = DateTime.UtcNow,
+                UploadedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            });
+        }
+    }
+
     public sealed class ExpenseInput
     {
         public DateOnly? ExpenseDate { get; set; }
@@ -74,5 +135,6 @@ public sealed class CreateModel(SchoolDbContext db) : PageModel
         public ExpensePaymentMethod PaymentMethod { get; set; }
         [StringLength(100)] public string? ReferenceNumber { get; set; }
         public Guid? MaintenanceWorkOrderId { get; set; }
+        public List<IFormFile> InvoiceFiles { get; set; } = [];
     }
 }
