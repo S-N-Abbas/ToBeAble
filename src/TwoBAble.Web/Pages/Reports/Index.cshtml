@@ -6,6 +6,7 @@
 @{
     ViewData["Title"] = "Reports";
 }
+<partial name="_SchoolPrintHeader" />
 <div class="page-heading report-heading"><div><p class="eyebrow">Office module</p><h1>Reports</h1><p class="page-intro">Print or save this report as PDF. Dated activity uses the selected period; balances and open work are current snapshots.</p></div><button class="btn btn-primary report-print-button" onclick="window.print()">Print report</button></div>
 <form method="get" class="search-panel report-filter"><div class="form-grid"><div><label for="from" class="form-label">From</label><input id="from" name="from" type="date" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control"/></div><div><label for="to" class="form-label">To</label><input id="to" name="to" type="date" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control"/></div></div><div class="form-actions"><button class="btn btn-outline-primary">Update report</button></div></form>
 <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>

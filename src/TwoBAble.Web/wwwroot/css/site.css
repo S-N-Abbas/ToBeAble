@@ -147,7 +147,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Seg
 .receipt-total strong { font-size: 1.4rem; }
 .receipt-sheet footer { margin-top: 2rem; }
 @media (max-width: 720px) { .fee-summary-grid, .fee-entry-grid { grid-template-columns: 1fr; } .receipt-details div { grid-template-columns: 1fr; gap: .15rem; } }
-@media print { header, footer, .receipt-actions, .site-footer { display: none !important; } body { background: #fff !important; } .container { max-width: none !important; } .receipt-sheet { max-width: none; margin: 0; padding: 1rem; border: 0; box-shadow: none; } }
+@media print { body > header, body > footer, .receipt-actions, .site-footer { display: none !important; } body { background: #fff !important; } .container { max-width: none !important; } .receipt-sheet { max-width: none; margin: 0; padding: 1rem; border: 0; box-shadow: none; } }
 .progress-timeline { padding: 1.25rem 1.5rem; }
 .progress-entry { position: relative; margin-left: .55rem; padding: 0 0 1.5rem 1.5rem; border-left: 2px solid #d7e7e3; }
 .progress-entry:last-child { padding-bottom: .25rem; border-left-color: transparent; }
@@ -179,4 +179,4 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Seg
 .report-chip-list { display: flex; flex-wrap: wrap; gap: .6rem; }
 .report-chip-list span { padding: .4rem .7rem; border: 1px solid var(--line); border-radius: 999px; background: #f8fbfa; }
 @media (max-width: 900px) { .report-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media print { .report-filter, .report-print-button, .site-footer, header { display: none !important; } body { background: #fff !important; } .container { max-width: none !important; } .report-section { margin: .5rem 0; padding: .65rem; } .report-summary-grid article { padding: .5rem; } .page-heading { margin-bottom: .5rem; } }
+@media print { .report-filter, .report-print-button, .site-footer, .office-topbar, body > header { display: none !important; } body { background: #fff !important; } .container { max-width: none !important; } .report-section { margin: .5rem 0; padding: .65rem; } .report-summary-grid article { padding: .5rem; } .page-heading { margin-bottom: .5rem; } }

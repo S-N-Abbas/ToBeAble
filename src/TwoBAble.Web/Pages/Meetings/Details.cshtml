@@ -5,6 +5,7 @@
 }
 <div class="page-heading meeting-no-print"><div><p class="eyebrow">Official meeting · @Model.Meeting.MeetingNumber</p><h1>@Model.Meeting.Title</h1><p class="page-intro">@Model.Meeting.MeetingDate.ToString("dd MMMM yyyy") · @(Model.Meeting.Location ?? "Location not recorded")</p></div><div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-outline-primary" onclick="window.print()">Print minutes</button><a asp-page="Edit" asp-route-id="@Model.Meeting.Id" class="btn btn-primary">Edit record</a><a asp-page="Index" class="btn btn-outline-secondary">Back to register</a></div></div>
 <article class="details-panel meeting-minutes">
+    <partial name="_SchoolPrintHeader" />
     <header class="meeting-document-header"><p class="eyebrow">Meeting record · @Model.Meeting.MeetingNumber</p><h2>@Model.Meeting.Title</h2><p>@Model.Meeting.MeetingDate.ToString("dd MMMM yyyy") @if (!string.IsNullOrWhiteSpace(Model.Meeting.Location)) { <span>· @Model.Meeting.Location</span> }</p></header>
     <section class="meeting-document-section"><h3>Agenda</h3><div class="meeting-prose">@Model.Meeting.Agenda</div></section>
     <section class="meeting-document-section"><h3>Summary / minutes</h3><div class="meeting-prose">@Model.Meeting.Summary</div></section>

@@ -59,7 +59,13 @@
 .admission-print-document .detail-grid dd { font-size: .83rem; font-weight: 500; white-space: pre-wrap; }
 .admission-signature-line { display: grid; grid-template-columns: 2fr 1fr; gap: 3rem; margin: 2.8rem 0 1rem; }
 .admission-signature-line span { padding-top: .35rem; border-top: 1px solid #6b7d83; font-size: .78rem; }
+.school-print-identification { display: none; }
+.school-print-legal-name { color: #173744; font-size: 1.2rem; font-weight: 800; line-height: 1.2; }
+.school-print-display-name { margin-top: .1rem; color: #40545d; font-size: .86rem; font-weight: 650; }
+.school-print-address, .school-print-contact { color: #40545d; font-size: .78rem; line-height: 1.4; }
+.school-print-contact { margin-top: .1rem; }
+.school-print-identification + .page-heading { margin-top: 1rem; }
 @media (min-width: 992px) { .office-shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); } .office-sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; } }
 @media (max-width: 991.98px) { .office-menu-toggle { display: inline-grid; flex: 0 0 40px; place-items: center; } .office-sidebar { height: 100vh; } .office-user-name { display: none; } }
-@media print { .office-sidebar, .office-topbar, .office-footer, .meeting-no-print { display: none !important; } .office-shell { display: block !important; } .office-main { width: 100% !important; } .office-content { min-height: 0; padding: 0 !important; } .meeting-minutes { padding: 0 !important; border: 0 !important; } body { background: #fff !important; } }
+@media print { .office-sidebar, .office-topbar, .office-footer, .meeting-no-print { display: none !important; } .office-shell { display: block !important; } .office-main { width: 100% !important; } .office-content { min-height: 0; padding: 0 !important; } .meeting-minutes { padding: 0 !important; border: 0 !important; } .school-print-identification { display: block !important; margin-bottom: .9rem; padding-bottom: .65rem; border-bottom: 1.5px solid #173744; } body { background: #fff !important; } }
 @media print { .admission-print-actions { display: none !important; } .admission-print-document { padding: 0 !important; border: 0 !important; } .admission-print-header { display: flex !important; } .admission-print-photo { display: block !important; visibility: visible !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; } .admission-internal-section { border: 1px dashed #88999e; padding: .75rem; } .admission-print-section { break-inside: auto; } .admission-print-document .detail-grid { gap: .45rem .9rem; } }

@@ -1,0 +1,48 @@
+@inject TwoBAble.Web.Infrastructure.SchoolSettingsProvider SchoolSettingsProvider
+@{
+    var school = await SchoolSettingsProvider.GetAsync(Context.RequestAborted);
+    var street = string.Join(", ", new[] { school.AddressLine1, school.AddressLine2 }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    var locality = string.Join(", ", new[]
+    {
+        school.City,
+        string.Join(" ", new[] { school.StateOrProvince, school.PostalCode }.Where(x => !string.IsNullOrWhiteSpace(x)))
+    }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    var addressLines = new[] { street, locality, school.Country }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
+    var phoneNumbers = string.Join(" · ", new[] { school.PrimaryPhone, school.SecondaryPhone }.Where(x => !string.IsNullOrWhiteSpace(x)));
+}
+<div class="school-print-identification">
+    <div class="school-print-legal-name">@school.FullLegalName</div>
+    @if (!string.Equals(school.DisplayName, school.FullLegalName, StringComparison.OrdinalIgnoreCase))
+    {
+        <div class="school-print-display-name">@school.DisplayName</div>
+    }
+    @foreach (var line in addressLines)
+    {
+        <div class="school-print-address">@line</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(phoneNumbers))
+    {
+        <div class="school-print-contact"><strong>Phone:</strong> @phoneNumbers</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(school.EmailAddress) || !string.IsNullOrWhiteSpace(school.Website))
+    {
+        <div class="school-print-contact">
+            @if (!string.IsNullOrWhiteSpace(school.EmailAddress))
+            {
+                <span><strong>Email:</strong> @school.EmailAddress</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(school.EmailAddress) && !string.IsNullOrWhiteSpace(school.Website))
+            {
+                <span> · </span>
+            }
+            @if (!string.IsNullOrWhiteSpace(school.Website))
+            {
+                <span><strong>Web:</strong> @school.Website</span>
+            }
+        </div>
+    }
+    @if (!string.IsNullOrWhiteSpace(school.RegistrationNumber))
+    {
+        <div class="school-print-contact"><strong>Registration no:</strong> @school.RegistrationNumber</div>
+    }
+</div>
