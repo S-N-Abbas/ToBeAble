@@ -42,7 +42,13 @@
 .meeting-document-section { margin-top: 1.5rem; }
 .meeting-document-section h3 { margin-bottom: .75rem; font-size: 1rem; font-weight: 700; }
 .meeting-prose { color: #293c45; line-height: 1.7; white-space: pre-wrap; }
-.admission-print-header { margin-bottom: 1.3rem; padding-bottom: 1rem; border-bottom: 2px solid #1d4c56; }
+.admission-details-heading { align-items: start; }
+.admission-details-aside { display: flex; min-width: 190px; flex-direction: column; align-items: end; gap: .8rem; }
+.admission-details-photo { display: block; width: 120px; height: 148px; border: 1px solid #d7e1e3; border-radius: 8px; background: #f7faf9; object-fit: cover; }
+.admission-photo-placeholder { display: grid; place-items: center; padding: .5rem; color: #788991; font-size: .75rem; text-align: center; }
+.admission-print-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.2rem; margin-bottom: 1.3rem; padding-bottom: 1rem; border-bottom: 2px solid #1d4c56; }
+.admission-print-header-copy { min-width: 0; flex: 1; }
+.admission-print-photo { display: block; width: 120px; height: 148px; flex: 0 0 120px; border: 1px solid #d7e1e3; border-radius: 8px; object-fit: cover; }
 .admission-print-header .eyebrow { color: #167d78; }
 .admission-print-header h1 { margin: .35rem 0 .7rem; font-size: 1.8rem; font-weight: 750; }
 .admission-print-header p { margin: .2rem 0; color: #40545d; }

@@ -31,6 +31,18 @@ public sealed class DetailsModel(SchoolDbContext db, IWebHostEnvironment environ
         return PhysicalFile(filePath, document.ContentType, document.OriginalFileName);
     }
 
+    public async Task<IActionResult> OnGetPhotoAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var photo = await db.AdmissionDocuments.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.AdmissionApplicationId == id && x.DocumentType == AdmissionDocumentType.ChildPhotograph, cancellationToken);
+        if (photo is null) return NotFound();
+        var folder = Path.GetFullPath(Path.Combine(environment.ContentRootPath, "App_Data", "AdmissionDocuments"));
+        var filePath = Path.GetFullPath(Path.Combine(folder, Path.GetFileName(photo.StorageFileName)));
+        if (!filePath.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(filePath))
+            return NotFound();
+        return PhysicalFile(filePath, photo.ContentType);
+    }
+
     public async Task<IActionResult> OnPostSubmitAsync(Guid id, CancellationToken cancellationToken)
     {
         var app = await db.AdmissionApplications.Include(x => x.Documents).SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
