@@ -64,6 +64,16 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+app.MapGet("/school-logo", async (SchoolSettingsProvider settingsProvider, IWebHostEnvironment environment, CancellationToken cancellationToken) =>
+{
+    var settings = await settingsProvider.GetAsync(cancellationToken);
+    if (string.IsNullOrWhiteSpace(settings.LogoFileName) || string.IsNullOrWhiteSpace(settings.LogoContentType))
+        return Results.NotFound();
+
+    var path = Path.Combine(environment.ContentRootPath, "App_Data", "School", settings.LogoFileName);
+    if (!File.Exists(path)) return Results.NotFound();
+    return Results.File(path, settings.LogoContentType, enableRangeProcessing: false);
+}).AllowAnonymous();
 app.MapRazorPages()
    .WithStaticAssets();
 

@@ -11,6 +11,10 @@
     var phoneNumbers = string.Join(" · ", new[] { school.PrimaryPhone, school.SecondaryPhone }.Where(x => !string.IsNullOrWhiteSpace(x)));
 }
 <div class="school-print-identification">
+    @if (!string.IsNullOrWhiteSpace(school.LogoFileName))
+    {
+        <img class="school-logo school-logo-print" src="/school-logo?v=@school.UpdatedAtUtc.Ticks" alt="" />
+    }
     <div class="school-print-legal-name">@school.FullLegalName</div>
     @if (!string.Equals(school.DisplayName, school.FullLegalName, StringComparison.OrdinalIgnoreCase))
     {

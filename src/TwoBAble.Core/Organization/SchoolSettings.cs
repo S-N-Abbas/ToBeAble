@@ -28,5 +28,7 @@ public sealed class SchoolSettings
     [Url, StringLength(200)] public string? Website { get; set; }
 
     [StringLength(100)] public string? RegistrationNumber { get; set; }
+    [StringLength(100)] public string? LogoFileName { get; set; }
+    [StringLength(100)] public string? LogoContentType { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
 }

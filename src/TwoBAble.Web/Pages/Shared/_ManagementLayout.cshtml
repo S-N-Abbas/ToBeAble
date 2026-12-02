@@ -10,6 +10,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - @schoolSettings.DisplayName</title>
+    @if (!string.IsNullOrWhiteSpace(schoolSettings.LogoFileName)) { <link rel="icon" type="@schoolSettings.LogoContentType" href="/school-logo?v=@schoolSettings.UpdatedAtUtc.Ticks" /> }
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -20,7 +21,7 @@
     <div class="office-shell">
         <aside class="offcanvas-lg offcanvas-start office-sidebar" tabindex="-1" id="officeSidebar" aria-labelledby="officeSidebarLabel">
             <div class="offcanvas-header office-sidebar-brand">
-                <a class="office-brand" asp-page="/Index"><span class="brand-mark">2B</span><span id="officeSidebarLabel">@schoolSettings.DisplayName<small>Office portal</small></span></a>
+                <a class="office-brand" asp-page="/Index">@if (!string.IsNullOrWhiteSpace(schoolSettings.LogoFileName)) { <img class="school-logo school-logo-sidebar" src="/school-logo?v=@schoolSettings.UpdatedAtUtc.Ticks" alt=""/> } else { <span class="brand-mark">2B</span> }<span id="officeSidebarLabel">@schoolSettings.DisplayName<small>Office portal</small></span></a>
                 <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#officeSidebar" aria-label="Close menu"></button>
             </div>
             <div class="offcanvas-body office-sidebar-body">
@@ -55,7 +56,7 @@
             <main role="main" class="office-content">
                 @RenderBody()
             </main>
-            <footer class="office-footer">@schoolSettings.DisplayName <span>·</span> School office portal</footer>
+            <footer class="office-footer">@if (!string.IsNullOrWhiteSpace(schoolSettings.LogoFileName)) { <img class="school-logo school-logo-footer" src="/school-logo?v=@schoolSettings.UpdatedAtUtc.Ticks" alt=""/> }@schoolSettings.DisplayName <span>·</span> School office portal</footer>
         </div>
     </div>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

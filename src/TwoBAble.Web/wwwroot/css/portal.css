@@ -60,6 +60,12 @@
 .admission-signature-line { display: grid; grid-template-columns: 2fr 1fr; gap: 3rem; margin: 2.8rem 0 1rem; }
 .admission-signature-line span { padding-top: .35rem; border-top: 1px solid #6b7d83; font-size: .78rem; }
 .school-print-identification { display: none; }
+.school-logo { display: inline-block; flex: 0 0 auto; object-fit: contain; }
+.school-logo-sidebar { width: 44px; height: 44px; }
+.school-logo-header { width: 42px; height: 42px; margin-right: .55rem; }
+.school-logo-footer { width: 28px; height: 28px; margin-right: .45rem; vertical-align: middle; }
+.school-logo-preview { width: 96px; height: 96px; padding: .35rem; border: 1px solid #dfe8e8; border-radius: 10px; object-fit: contain; background: #fff; }
+.school-logo-print { float: left; width: 70px; height: 70px; margin: 0 1rem .5rem 0; }
 .school-print-legal-name { color: #173744; font-size: 1.2rem; font-weight: 800; line-height: 1.2; }
 .school-print-display-name { margin-top: .1rem; color: #40545d; font-size: .86rem; font-weight: 650; }
 .school-print-address, .school-print-contact { color: #40545d; font-size: .78rem; line-height: 1.4; }

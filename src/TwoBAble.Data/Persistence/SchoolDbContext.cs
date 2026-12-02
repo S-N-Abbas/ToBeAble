@@ -49,6 +49,8 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
             entity.Property(x => x.EmailAddress).HasMaxLength(254);
             entity.Property(x => x.Website).HasMaxLength(200);
             entity.Property(x => x.RegistrationNumber).HasMaxLength(100);
+            entity.Property(x => x.LogoFileName).HasMaxLength(100);
+            entity.Property(x => x.LogoContentType).HasMaxLength(100);
         });
         builder.HasSequence<long>("admission_application_number_seq");
         builder.HasSequence<long>("student_number_seq");

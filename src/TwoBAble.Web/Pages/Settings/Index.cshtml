@@ -4,7 +4,7 @@
     ViewData["Title"] = "School settings";
 }
 <div class="page-heading"><div><p class="eyebrow">Administration</p><h1>School settings</h1><p class="page-intro">Manage the school's name and contact details used throughout the office system.</p></div></div>
-<form method="post" class="details-panel">
+<form method="post" enctype="multipart/form-data" class="details-panel">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
     <h2>School identity</h2>
     <p class="form-hint">The display name appears in the application header and footer. The legal name is kept for official records and documents.</p>
@@ -12,6 +12,15 @@
         <div class="mb-3"><label asp-for="Input.DisplayName" class="form-label">School display name</label><input asp-for="Input.DisplayName" class="form-control"/><span asp-validation-for="Input.DisplayName" class="text-danger"></span></div>
         <div class="mb-3"><label asp-for="Input.FullLegalName" class="form-label">Full legal name</label><input asp-for="Input.FullLegalName" class="form-control"/><span asp-validation-for="Input.FullLegalName" class="text-danger"></span></div>
         <div class="mb-3"><label asp-for="Input.RegistrationNumber" class="form-label">Registration number</label><input asp-for="Input.RegistrationNumber" class="form-control"/><span asp-validation-for="Input.RegistrationNumber" class="text-danger"></span></div>
+    </div>
+    <hr/><h2>School logo</h2>
+    <p class="form-hint">Upload a PNG or JPEG image up to 2 MB. A square image around 512 × 512 pixels works well across the portal and printed documents.</p>
+    <div class="form-grid align-items-center">
+        <div class="mb-3"><label asp-for="LogoUpload" class="form-label">Logo image</label><input asp-for="LogoUpload" type="file" class="form-control" accept="image/png,image/jpeg"/><span asp-validation-for="LogoUpload" class="text-danger"></span></div>
+        @if (Model.HasLogo)
+        {
+            <div class="mb-3"><span class="form-label d-block">Current logo</span><img class="school-logo-preview" src="/school-logo?v=@DateTimeOffset.UtcNow.ToUnixTimeSeconds()" alt="Current school logo"/><a class="d-block mt-2" href="/school-logo" target="_blank" rel="noreferrer">Open current logo</a></div>
+        }
     </div>
     <hr/><h2>Address</h2>
     <div class="form-grid">
