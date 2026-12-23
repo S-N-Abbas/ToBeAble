@@ -1,8 +1,8 @@
 @inject TwoBAble.Web.Infrastructure.SchoolSettingsProvider SchoolSettingsProvider
 @{
     var schoolSettings = await SchoolSettingsProvider.GetAsync(Context.RequestAborted);
-    var currentPath = Context.Request.Path;
-    var isDashboard = currentPath == "/";
+    var currentPath = new PathString(ViewContext.RouteData.Values["page"]?.ToString() ?? string.Empty);
+    var isDashboard = currentPath == "/Index";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -22,7 +22,7 @@
         <aside class="offcanvas-lg offcanvas-start office-sidebar" tabindex="-1" id="officeSidebar" aria-labelledby="officeSidebarLabel">
             <div class="offcanvas-header office-sidebar-brand">
                 <a class="office-brand" asp-page="/Index">@if (!string.IsNullOrWhiteSpace(schoolSettings.LogoFileName)) { <img class="school-logo school-logo-sidebar" src="/school-logo?v=@schoolSettings.UpdatedAtUtc.Ticks" alt=""/> } else { <span class="brand-mark">2B</span> }<span id="officeSidebarLabel">@schoolSettings.DisplayName<small>Office portal</small></span></a>
-                <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#officeSidebar" aria-label="Close menu"></button>
+                <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#officeSidebar" aria-label="Close menu"></button>
             </div>
             <div class="offcanvas-body office-sidebar-body">
                 <p class="office-nav-caption">WORKSPACE</p>

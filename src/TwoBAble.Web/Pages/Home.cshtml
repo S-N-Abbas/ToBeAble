@@ -1,0 +1,23 @@
+@page "/"
+@inject TwoBAble.Web.Infrastructure.SchoolSettingsProvider SchoolSettingsProvider
+@{
+    ViewData["Title"] = "Home";
+    var school = await SchoolSettingsProvider.GetAsync(ViewContext.HttpContext.RequestAborted);
+}
+<section class="public-home-hero">
+    @if (!string.IsNullOrWhiteSpace(school.LogoFileName))
+    {
+        <img class="public-home-logo" src="/school-logo?v=@school.UpdatedAtUtc.Ticks" alt="" />
+    }
+    <p class="public-home-eyebrow">Welcome to the school</p>
+    <h1>@school.DisplayName</h1>
+    <p>Supporting children in learning and growing in a welcoming school environment.</p>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <a class="btn btn-primary" asp-page="/Index">Open office portal</a>
+    }
+    else
+    {
+        <a class="btn btn-primary" asp-area="Identity" asp-page="/Account/Login">Staff sign in</a>
+    }
+</section>

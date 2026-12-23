@@ -38,7 +38,7 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("OfficeStaff", policy => policy.RequireRole(SchoolRoles.Admin, SchoolRoles.Clerk));
 });
 
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages(options => options.Conventions.Add(new OfficePageRouteConvention()));
 
 var app = builder.Build();
 

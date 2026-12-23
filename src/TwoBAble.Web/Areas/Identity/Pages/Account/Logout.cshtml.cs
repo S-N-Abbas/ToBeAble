@@ -11,6 +11,6 @@ public sealed class LogoutModel(SignInManager<TwoBAble.Data.Identity.Application
     public async Task<IActionResult> OnPostAsync()
     {
         await signInManager.SignOutAsync();
-        return RedirectToPage("/Index", new { area = "" });
+        return RedirectToPage("/Home", new { area = "" });
     }
 }
