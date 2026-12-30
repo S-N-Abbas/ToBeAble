@@ -12,6 +12,7 @@ public sealed class PrintModel(SchoolDbContext db, IWebHostEnvironment environme
 {
     public AdmissionApplication Application { get; private set; } = null!;
     public string? ChildPhotoDataUrl { get; private set; }
+    public bool PhotoFileUnavailable { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken cancellationToken)
     {
@@ -22,7 +23,9 @@ public sealed class PrintModel(SchoolDbContext db, IWebHostEnvironment environme
         if (application is null) return NotFound();
         Application = application;
 
-        var photo = application.Documents.FirstOrDefault(x => x.DocumentType == AdmissionDocumentType.ChildPhotograph);
+        var photo = application.Documents.Where(x => x.DocumentType == AdmissionDocumentType.ChildPhotograph)
+            .OrderByDescending(x => x.UploadedAtUtc).ThenByDescending(x => x.Id).FirstOrDefault();
+        PhotoFileUnavailable = photo is not null;
         if (photo is not null && photo.ContentType is "image/jpeg" or "image/png")
         {
             var folder = Path.GetFullPath(Path.Combine(environment.ContentRootPath, "App_Data", "AdmissionDocuments"));
@@ -32,6 +35,7 @@ public sealed class PrintModel(SchoolDbContext db, IWebHostEnvironment environme
             {
                 var bytes = await System.IO.File.ReadAllBytesAsync(photoPath, cancellationToken);
                 ChildPhotoDataUrl = $"data:{photo.ContentType};base64,{Convert.ToBase64String(bytes)}";
+                PhotoFileUnavailable = false;
             }
         }
         return Page();

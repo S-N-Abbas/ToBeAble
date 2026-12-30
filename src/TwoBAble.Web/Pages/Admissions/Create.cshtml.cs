@@ -91,6 +91,13 @@ public sealed class CreateModel(SchoolDbContext db, IWebHostEnvironment environm
             Existing = app;
             return Page();
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            foreach (var file in newFiles) if (System.IO.File.Exists(file)) System.IO.File.Delete(file);
+            ModelState.AddModelError(string.Empty, "This admission could not be saved because the record changed or was removed. Reload the admission before trying again.");
+            Existing = app;
+            return Page();
+        }
         catch
         {
             foreach (var file in newFiles) if (System.IO.File.Exists(file)) System.IO.File.Delete(file);
@@ -139,9 +146,12 @@ public sealed class CreateModel(SchoolDbContext db, IWebHostEnvironment environm
         var folder = Path.Combine(environment.ContentRootPath, "App_Data", "AdmissionDocuments");
         Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, safeName);
-        await using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true)) await upload.CopyToAsync(stream, ct);
-        created.Add(path);
-        app.Documents.Add(new AdmissionDocument
+        await using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true))
+        {
+            created.Add(path);
+            await upload.CopyToAsync(stream, ct);
+        }
+        var document = new AdmissionDocument
         {
             AdmissionApplicationId = app.Id,
             DocumentType = type,
@@ -151,7 +161,9 @@ public sealed class CreateModel(SchoolDbContext db, IWebHostEnvironment environm
             FileLength = upload.Length,
             UploadedAtUtc = DateTime.UtcNow,
             UploadedByUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-        });
+        };
+        app.Documents.Add(document);
+        db.AdmissionDocuments.Add(document);
     }
 
     private static void MapToEntity(AdmissionInput x, AdmissionApplication a)

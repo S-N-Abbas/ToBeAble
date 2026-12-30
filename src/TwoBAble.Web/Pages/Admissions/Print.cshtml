@@ -8,6 +8,14 @@
     <div><p class="eyebrow">Admission form · @Model.Application.ApplicationNumber</p><h1>Print admission form</h1></div>
     <div class="d-flex gap-2"><button type="button" onclick="printBilingualAdmission()" class="btn btn-primary">Print form</button><a asp-page="Details" asp-route-id="@Model.Application.Id" class="btn btn-outline-secondary">Back to record</a></div>
 </div>
+@if (Model.PhotoFileUnavailable)
+{
+    <div class="alert alert-warning admission-print-actions">The photo attachment could not be read. Edit the admission and upload the photo again.</div>
+}
+else if (Model.ChildPhotoDataUrl is null)
+{
+    <div class="alert alert-info admission-print-actions">No child photograph is attached. You can add one from Edit admission details.</div>
+}
 <partial name="_AdmissionPrintForm" model="@(new AdmissionPrintDocument(Model.Application, Model.ChildPhotoDataUrl))" />
 @section Scripts {
     <script>
