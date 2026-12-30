@@ -110,6 +110,8 @@ public sealed class SchoolDbContext(DbContextOptions<SchoolDbContext> options)
 
         builder.Entity<AdmissionApplication>(entity =>
         {
+            entity.Property(x => x.CurrentStep).HasDefaultValue(1);
+            entity.Property(x => x.CompletedStep).HasDefaultValue(0);
             entity.HasKey(x => x.Id);
             entity.HasIndex(x => x.ApplicationNumber).IsUnique();
             entity.HasIndex(x => x.Status);

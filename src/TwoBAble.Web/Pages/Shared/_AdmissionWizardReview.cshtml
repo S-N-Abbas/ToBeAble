@@ -1,0 +1,29 @@
+@using TwoBAble.Core.Admissions
+@using TwoBAble.Web.Infrastructure
+@model AdmissionApplication
+<section class="form-section">
+    <h2><partial name="_AdmissionLabel" model="@("Review and submit")" /></h2>
+    <p class="form-hint">Review the saved information before submitting. Open a section to inspect it or return to edit it. <span class="urdu-text" lang="ur" dir="rtl">جمع کرانے سے پہلے محفوظ معلومات کا جائزہ لیں۔</span></p>
+    @{
+        var sections = AdmissionPrintContent.Build(Model);
+    }
+    @for (var step = 1; step <= 8; step++)
+    {
+        var reviewSection = sections[step];
+        <div class="wizard-review-section">
+            <div class="wizard-review-heading">
+                <strong><partial name="_AdmissionLabel" model="@reviewSection.Title" /></strong>
+                <a asp-page="/Admissions/Create" asp-route-id="@Model.Id" asp-route-step="@step" class="btn btn-sm btn-outline-primary">Edit step</a>
+            </div>
+            <details>
+                <summary>View saved details</summary>
+                <dl class="wizard-review-fields">
+                    @foreach (var field in reviewSection.Fields.Where(x => x.Label != "Parent / guardian signature"))
+                    {
+                        <div><dt><partial name="_AdmissionLabel" model="@field.Label" /></dt><dd dir="auto">@(string.IsNullOrWhiteSpace(field.Value) ? "—" : field.Value)</dd></div>
+                    }
+                </dl>
+            </details>
+        </div>
+    }
+</section>

@@ -45,32 +45,7 @@ public sealed class DetailsModel(SchoolDbContext db, IWebHostEnvironment environ
         return PhysicalFile(filePath, photo.ContentType);
     }
 
-    public async Task<IActionResult> OnPostSubmitAsync(Guid id, CancellationToken cancellationToken)
-    {
-        var app = await db.AdmissionApplications.Include(x => x.Documents).SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
-        if (app is null) return NotFound();
-        if (app.Status != AdmissionStatus.Draft) return BadRequest();
-        if (string.IsNullOrWhiteSpace(app.AcademicYear) || string.IsNullOrWhiteSpace(app.ChildFullName) || app.DateOfBirth is null || string.IsNullOrWhiteSpace(app.ResidentialAddress))
-        {
-            TempData["ErrorMessage"] = "Complete the required child, session, birth date, and address fields before submitting.";
-            return RedirectToPage(new { id });
-        }
-        if (!app.InformationDeclaredTrue || string.IsNullOrWhiteSpace(app.SignatoryName) || app.DeclarationDate is null)
-        {
-            TempData["ErrorMessage"] = "Complete the declaration and signatory details before submitting.";
-            return RedirectToPage(new { id });
-        }
-        if (app.RequestedFeeCategory != FeeCategory.SelfPaying && !app.Documents.Any(x => x.DocumentType == AdmissionDocumentType.IncomeProof))
-        {
-            TempData["ErrorMessage"] = "Income proof must be attached before submitting a supported-fee request.";
-            return RedirectToPage(new { id });
-        }
-        app.Status = AdmissionStatus.Submitted;
-        app.UpdatedAtUtc = DateTime.UtcNow;
-        await db.SaveChangesAsync(cancellationToken);
-        TempData["SuccessMessage"] = "Form submitted for internal review. Student ID will be assigned only after approval.";
-        return RedirectToPage(new { id });
-    }
+    public IActionResult OnPostSubmit(Guid id) => RedirectToPage("Create", new { id, step = 9 });
 
     public async Task<IActionResult> OnPostReviewAsync(Guid id, string action, CancellationToken cancellationToken)
     {

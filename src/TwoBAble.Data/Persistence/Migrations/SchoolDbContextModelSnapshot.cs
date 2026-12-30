@@ -218,6 +218,11 @@ namespace TwoBAble.Data.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("character varying(160)");
 
+                    b.Property<int>("CompletedStep")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -226,6 +231,11 @@ namespace TwoBAble.Data.Persistence.Migrations
 
                     b.Property<string>("CurrentMedications")
                         .HasColumnType("text");
+
+                    b.Property<int>("CurrentStep")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
 
                     b.Property<string>("CurrentTherapies")
                         .HasColumnType("text");

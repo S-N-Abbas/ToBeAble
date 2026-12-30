@@ -17,7 +17,9 @@ public sealed class CreateModel(SchoolDbContext db, IWebHostEnvironment environm
     [BindProperty] public AdmissionInput Input { get; set; } = new();
     public AdmissionApplication? Existing { get; private set; }
 
-    public async Task<IActionResult> OnGetAsync(Guid? id, CancellationToken cancellationToken)
+    public int Step { get; private set; } = 1;
+
+    public async Task<IActionResult> OnGetAsync(Guid? id, int? step, CancellationToken cancellationToken)
     {
         if (id is null)
         {
@@ -27,75 +29,109 @@ public sealed class CreateModel(SchoolDbContext db, IWebHostEnvironment environm
             return Page();
         }
 
-        Existing = await db.AdmissionApplications.Include(x => x.Documents).SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+        Existing = await db.AdmissionApplications.Include(x => x.Documents)
+            .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (Existing is null) return NotFound();
+        var maxStep = Existing.Status == AdmissionStatus.Draft ? Math.Min(Existing.CompletedStep + 1, 9) : 9;
+        Step = Math.Clamp(step ?? (Existing.Status == AdmissionStatus.Draft ? Existing.CurrentStep : 1), 1, maxStep);
         CopyToInput(Existing);
         return Page();
     }
 
-    public async Task<IActionResult> OnPostAsync(Guid? id, string command, CancellationToken cancellationToken)
+    public async Task<IActionResult> OnPostAsync(Guid? id, int step, string? command, CancellationToken cancellationToken)
     {
-        var app = id is null ? null : await db.AdmissionApplications.Include(x => x.Documents).SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
-        if (id is not null && app is null) return NotFound();
-        var isDraft = command == "draft" && (app is null || app.Status == AdmissionStatus.Draft);
-        if (isDraft) ModelState.Clear();
-        else if (!ModelState.IsValid) { Existing = app; return Page(); }
+        if (step is < 1 or > 9 || (id is null && step != 1)) return BadRequest();
+        command ??= "next";
+        if (command is not ("next" or "back" or "exit" or "submit" or "finish")) return BadRequest();
+        if ((command is "submit" or "finish") && step != 9) return BadRequest();
 
-        if (!isDraft)
+        var app = id is null ? null : await db.AdmissionApplications.Include(x => x.Documents)
+            .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+        if (id is not null && app is null) return NotFound();
+        if (app?.Status == AdmissionStatus.Draft && step > Math.Min(app.CompletedStep + 1, 9)) return BadRequest();
+
+        Step = step;
+        Existing = app;
+        var posted = Input;
+        if (step == 9 && app is not null)
         {
-            if (string.IsNullOrWhiteSpace(Input.AcademicYear)) ModelState.AddModelError("Input.AcademicYear", "Academic year is required before submission.");
-            if (string.IsNullOrWhiteSpace(Input.ChildFullName)) ModelState.AddModelError("Input.ChildFullName", "Child's full name is required before submission.");
-            if (Input.DateOfBirth is null) ModelState.AddModelError("Input.DateOfBirth", "Date of birth is required before submission.");
-            if (string.IsNullOrWhiteSpace(Input.ResidentialAddress) || string.IsNullOrWhiteSpace(Input.ResidentialCity)) ModelState.AddModelError("Input.ResidentialAddress", "Residential address and city are required.");
-            if (string.IsNullOrWhiteSpace(Input.FatherMobile) && string.IsNullOrWhiteSpace(Input.MotherMobile) && string.IsNullOrWhiteSpace(Input.GuardianMobile)) ModelState.AddModelError(string.Empty, "Enter at least one parent or guardian phone number.");
-            if (Input.HasSeparateGuardian && (string.IsNullOrWhiteSpace(Input.GuardianName) || string.IsNullOrWhiteSpace(Input.GuardianMobile))) ModelState.AddModelError("Input.GuardianName", "Enter the legal guardian's name and mobile number.");
-            if (Input.FeeCategory != FeeCategory.SelfPaying && Input.IncomeProof is null && !(app?.Documents.Any(x => x.DocumentType == AdmissionDocumentType.IncomeProof) ?? false)) ModelState.AddModelError(string.Empty, "Income proof is required for supported-fee categories.");
-            if (!Input.InformationDeclaredTrue || string.IsNullOrWhiteSpace(Input.SignatoryName) || Input.DeclarationDate is null) ModelState.AddModelError(string.Empty, "Complete the declaration and signature details before submitting.");
-            if (!ModelState.IsValid) { Existing = app; return Page(); }
+            CopyToInput(app);
+            if (command is "submit" or "finish")
+            {
+                foreach (var requiredStep in new[] { 1, 3, 4, 7, 8 })
+                    ValidateStep(requiredStep, Input, app);
+            }
+        }
+        else
+        {
+            if (command == "next") ValidateStep(step, posted, app);
+            ValidateUploads();
+        }
+        if (!ModelState.IsValid) return Page();
+
+        if (app is null)
+        {
+            app = new AdmissionApplication
+            {
+                ApplicationNumber = await NextNumberAsync("admission_application_number_seq", "2BA-APP", cancellationToken),
+                ApplicationDate = DateOnly.FromDateTime(DateTime.Today),
+                CreatedAtUtc = DateTime.UtcNow,
+                CreatedByUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+            };
+            db.AdmissionApplications.Add(app);
+            Input = posted;
+        }
+        else if (step != 9)
+        {
+            CopyToInput(app);
+            CopyStep(posted, Input, step);
         }
 
-        ValidateUploads();
-        if (!ModelState.IsValid) { Existing = app; return Page(); }
-
-        app ??= new AdmissionApplication
+        if (step != 9) MapToEntity(Input, app);
+        var destination = command switch
         {
-            ApplicationNumber = await NextNumberAsync("admission_application_number_seq", "2BA-APP", cancellationToken),
-            ApplicationDate = DateOnly.FromDateTime(DateTime.Today),
-            AcademicYear = null!,
-            ChildFullName = null!,
-            CreatedAtUtc = DateTime.UtcNow,
-            CreatedByUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+            "next" => Math.Min(step + 1, 9),
+            "back" => Math.Max(step - 1, 1),
+            _ => step
         };
-        MapToEntity(Input, app);
-        var shouldSubmit = app.Status == AdmissionStatus.Draft && !isDraft;
-        if (shouldSubmit) app.Status = AdmissionStatus.Submitted;
+        if (app.Status == AdmissionStatus.Draft)
+        {
+            app.CurrentStep = destination;
+            if (command == "next") app.CompletedStep = Math.Max(app.CompletedStep, step);
+            if (command == "submit" && step == 9)
+            {
+                app.Status = AdmissionStatus.Submitted;
+                app.CompletedStep = 8;
+            }
+        }
         app.UpdatedAtUtc = DateTime.UtcNow;
-        if (id is null) db.AdmissionApplications.Add(app);
 
         var newFiles = new List<string>();
         try
         {
-            await SaveUploadAsync(app, Input.ChildPhotograph, AdmissionDocumentType.ChildPhotograph, newFiles, cancellationToken);
-            await SaveUploadAsync(app, Input.BirthCertificate, AdmissionDocumentType.BirthCertificate, newFiles, cancellationToken);
-            await SaveUploadAsync(app, Input.MedicalReport, AdmissionDocumentType.DisabilityOrMedicalReport, newFiles, cancellationToken);
-            await SaveUploadAsync(app, Input.AddressProof, AdmissionDocumentType.AddressProof, newFiles, cancellationToken);
-            await SaveUploadAsync(app, Input.IncomeProof, AdmissionDocumentType.IncomeProof, newFiles, cancellationToken);
-            await SaveUploadAsync(app, Input.PreviousSchoolRecord, AdmissionDocumentType.PreviousSchoolRecord, newFiles, cancellationToken);
-            await SaveUploadAsync(app, Input.ImmunisationRecord, AdmissionDocumentType.ImmunisationRecord, newFiles, cancellationToken);
+            if (step == 1)
+                await SaveUploadAsync(app, posted.ChildPhotograph, AdmissionDocumentType.ChildPhotograph, newFiles, cancellationToken);
+            if (step == 8)
+            {
+                await SaveUploadAsync(app, posted.BirthCertificate, AdmissionDocumentType.BirthCertificate, newFiles, cancellationToken);
+                await SaveUploadAsync(app, posted.MedicalReport, AdmissionDocumentType.DisabilityOrMedicalReport, newFiles, cancellationToken);
+                await SaveUploadAsync(app, posted.AddressProof, AdmissionDocumentType.AddressProof, newFiles, cancellationToken);
+                await SaveUploadAsync(app, posted.IncomeProof, AdmissionDocumentType.IncomeProof, newFiles, cancellationToken);
+                await SaveUploadAsync(app, posted.PreviousSchoolRecord, AdmissionDocumentType.PreviousSchoolRecord, newFiles, cancellationToken);
+                await SaveUploadAsync(app, posted.ImmunisationRecord, AdmissionDocumentType.ImmunisationRecord, newFiles, cancellationToken);
+            }
             await db.SaveChangesAsync(cancellationToken);
         }
         catch (InvalidDataException ex)
         {
+            foreach (var file in newFiles) if (System.IO.File.Exists(file)) System.IO.File.Delete(file);
             ModelState.AddModelError(string.Empty, ex.Message);
-            foreach (var file in newFiles) System.IO.File.Delete(file);
-            Existing = app;
             return Page();
         }
         catch (DbUpdateConcurrencyException)
         {
             foreach (var file in newFiles) if (System.IO.File.Exists(file)) System.IO.File.Delete(file);
-            ModelState.AddModelError(string.Empty, "This admission could not be saved because the record changed or was removed. Reload the admission before trying again.");
-            Existing = app;
+            ModelState.AddModelError(string.Empty, "The admission changed or was removed. Reload it before trying again.");
             return Page();
         }
         catch
@@ -104,12 +140,124 @@ public sealed class CreateModel(SchoolDbContext db, IWebHostEnvironment environm
             throw;
         }
 
-        TempData["SuccessMessage"] = isDraft
-            ? "Draft saved. No Student ID has been assigned."
-            : shouldSubmit
-                ? "Form saved and submitted for review. No Student ID has been assigned."
-                : "Admission details updated. The existing admission status was kept.";
-        return RedirectToPage("Details", new { id = app.Id });
+        if (command is "exit" or "submit" or "finish")
+        {
+            TempData["SuccessMessage"] = command == "submit" && app.Status == AdmissionStatus.Submitted
+                ? "Admission submitted for review. A Student ID will be assigned after approval."
+                : "Admission changes saved.";
+            return RedirectToPage("Details", new { id = app.Id });
+        }
+
+        TempData["SuccessMessage"] = "Step saved.";
+        return RedirectToPage(new { id = app.Id, step = destination });
+    }
+
+    private void ValidateStep(int step, AdmissionInput input, AdmissionApplication? app)
+    {
+        if (step == 1)
+        {
+            if (string.IsNullOrWhiteSpace(input.AcademicYear)) ModelState.AddModelError("Input.AcademicYear", "Academic year is required.");
+            if (string.IsNullOrWhiteSpace(input.ChildFullName)) ModelState.AddModelError("Input.ChildFullName", "Child's full name is required.");
+            if (input.DateOfBirth is null || input.DateOfBirth > DateOnly.FromDateTime(DateTime.Today))
+                ModelState.AddModelError("Input.DateOfBirth", "Enter a valid date of birth.");
+        }
+        if (step == 3)
+        {
+            if (string.IsNullOrWhiteSpace(input.FatherMobile) && string.IsNullOrWhiteSpace(input.MotherMobile) &&
+                (!input.HasSeparateGuardian || string.IsNullOrWhiteSpace(input.GuardianMobile)))
+                ModelState.AddModelError(string.Empty, "Enter at least one parent or guardian phone number.");
+            if (input.HasSeparateGuardian && (string.IsNullOrWhiteSpace(input.GuardianName) || string.IsNullOrWhiteSpace(input.GuardianMobile)))
+                ModelState.AddModelError("Input.GuardianName", "Enter the legal guardian's name and mobile number.");
+        }
+        if (step == 4 && (string.IsNullOrWhiteSpace(input.ResidentialAddress) || string.IsNullOrWhiteSpace(input.ResidentialCity)))
+            ModelState.AddModelError("Input.ResidentialAddress", "Residential address and city are required.");
+        if (step == 7 && (!input.InformationDeclaredTrue || string.IsNullOrWhiteSpace(input.SignatoryName) || input.DeclarationDate is null))
+            ModelState.AddModelError(string.Empty, "Complete the declaration and signature details.");
+        if (step == 8 && app?.RequestedFeeCategory != FeeCategory.SelfPaying &&
+            !(app?.Documents.Any(x => x.DocumentType == AdmissionDocumentType.IncomeProof) ?? false) && !(input.IncomeProof?.Length > 0))
+            ModelState.AddModelError(string.Empty, "Income proof is required for supported-fee categories.");
+    }
+
+    private static void CopyStep(AdmissionInput source, AdmissionInput target, int step)
+    {
+        switch (step)
+        {
+            case 1:
+                target.AcademicYear = source.AcademicYear;
+                target.ChildFullName = source.ChildFullName;
+                target.DateOfBirth = source.DateOfBirth;
+                target.Gender = source.Gender;
+                target.BloodGroup = source.BloodGroup;
+                target.Nationality = source.Nationality;
+                target.Religion = source.Religion;
+                break;
+            case 2:
+                target.PrimaryDiagnosis = source.PrimaryDiagnosis;
+                target.OtherDiagnosis = source.OtherDiagnosis;
+                target.AssociatedConditions = source.AssociatedConditions;
+                target.DiagnosisDate = source.DiagnosisDate;
+                target.Severity = source.Severity;
+                target.CurrentTherapies = source.CurrentTherapies;
+                target.CurrentMedications = source.CurrentMedications;
+                target.AssistiveDevices = source.AssistiveDevices;
+                target.AllergiesAndMedicalAlerts = source.AllergiesAndMedicalAlerts;
+                target.EmergencyMedicalInformation = source.EmergencyMedicalInformation;
+                target.PreferredHospital = source.PreferredHospital;
+                break;
+            case 3:
+                target.FatherName = source.FatherName;
+                target.FatherOccupation = source.FatherOccupation;
+                target.FatherMobile = source.FatherMobile;
+                target.FatherEmail = source.FatherEmail;
+                target.MotherName = source.MotherName;
+                target.MotherOccupation = source.MotherOccupation;
+                target.MotherMobile = source.MotherMobile;
+                target.MotherEmail = source.MotherEmail;
+                target.HasSeparateGuardian = source.HasSeparateGuardian;
+                target.GuardianName = source.GuardianName;
+                target.GuardianRelationship = source.GuardianRelationship;
+                target.GuardianMobile = source.GuardianMobile;
+                target.GuardianEmail = source.GuardianEmail;
+                break;
+            case 4:
+                target.ResidentialAddress = source.ResidentialAddress;
+                target.ResidentialCity = source.ResidentialCity;
+                target.ResidentialProvince = source.ResidentialProvince;
+                target.ResidentialPostalCode = source.ResidentialPostalCode;
+                target.PermanentSame = source.PermanentSame;
+                target.PermanentAddress = source.PermanentAddress;
+                target.PermanentCity = source.PermanentCity;
+                target.PermanentProvince = source.PermanentProvince;
+                target.PermanentPostalCode = source.PermanentPostalCode;
+                target.PreferredContactPerson = source.PreferredContactPerson;
+                target.PreferredContactNumber = source.PreferredContactNumber;
+                target.CommunicationMode = source.CommunicationMode;
+                target.FeeCategory = source.FeeCategory;
+                target.FamilyIncomeSource = source.FamilyIncomeSource;
+                target.SupportEvidenceNotes = source.SupportEvidenceNotes;
+                break;
+            case 5:
+                target.SiblingCount = source.SiblingCount;
+                target.SiblingDetails = source.SiblingDetails;
+                target.HasSiblingAtSchool = source.HasSiblingAtSchool;
+                target.EnrolledSiblingDetails = source.EnrolledSiblingDetails;
+                break;
+            case 6:
+                target.PreviousInstitution = source.PreviousInstitution;
+                target.ReasonForLeaving = source.ReasonForLeaving;
+                target.DevelopmentalHistory = source.DevelopmentalHistory;
+                target.BehaviouralConcerns = source.BehaviouralConcerns;
+                break;
+            case 7:
+                target.MedicalEmergencyConsent = source.MedicalEmergencyConsent;
+                target.PhotoVideoConsent = source.PhotoVideoConsent;
+                target.TherapistInformationSharingConsent = source.TherapistInformationSharingConsent;
+                target.InformationDeclaredTrue = source.InformationDeclaredTrue;
+                target.SignatoryName = source.SignatoryName;
+                target.DeclarationDate = source.DeclarationDate;
+                target.OtherInformation = source.OtherInformation;
+                break;
+        }
     }
 
     private void ValidateUploads()

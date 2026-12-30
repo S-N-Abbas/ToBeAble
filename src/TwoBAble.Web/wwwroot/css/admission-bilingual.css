@@ -5,6 +5,31 @@
     unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
 }
 
+.admission-stepper { margin-bottom: 1.25rem; }
+.admission-stepper ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.admission-stepper li > a, .admission-stepper .step-item { display: flex; min-height: 48px; align-items: center; gap: .6rem; padding: .5rem .65rem; border: 1px solid #d6e1e5; border-radius: 9px; background: #fff; color: #40545d; font-size: .8rem; font-weight: 600; text-decoration: none; }
+.admission-stepper .step-number { display: grid; width: 27px; height: 27px; flex: 0 0 27px; place-items: center; border-radius: 50%; background: #e6eef1; color: #193642; }
+.admission-stepper .urdu-text { display: block; font-size: .75rem; line-height: 1.8; }
+.admission-stepper .current .step-item { border-color: #155e63; background: #e4f2ef; color: #174f51; }
+.admission-stepper .current .step-number { background: #155e63; color: #fff; }
+.admission-stepper .completed .step-number { background: #d6ebe5; color: #155e50; }
+.admission-stepper .current .step-number { background: #155e63; color: #fff; }
+.admission-stepper a:hover, .admission-stepper a:focus-visible { border-color: #155e63; color: #155e63; }
+.wizard-position { margin-bottom: .5rem; color: #49616c; font-size: .85rem; font-weight: 650; }
+.wizard-actions { flex-wrap: wrap; }
+.wizard-primary { order: 1; }
+.wizard-review-section { margin-top: 1rem; padding: 1rem; border: 1px solid #d6e1e5; border-radius: 10px; }
+.wizard-review-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.wizard-review-section summary { margin-top: .5rem; color: #155e63; cursor: pointer; }
+.wizard-review-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: .8rem 0 0; }
+.wizard-review-fields dt { color: #49616c; font-size: .8rem; }
+.wizard-review-fields dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (max-width: 700px) {
+    .admission-stepper ol { display: flex; overflow-x: auto; padding-bottom: .4rem; }
+    .admission-stepper li { flex: 0 0 185px; }
+    .wizard-review-fields { grid-template-columns: 1fr; }
+}
+
 .urdu-text, .admission-form input[dir="auto"], .admission-form textarea[dir="auto"],
 .admission-form select, .admission-print-value {
     font-family: "School Urdu", "Jameel Urdu", "Noto Nastaliq Urdu", "Urdu Typesetting", "Segoe UI", serif;

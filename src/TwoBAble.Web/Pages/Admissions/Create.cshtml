@@ -1,15 +1,47 @@
 @page "{id:guid?}"
 @model TwoBAble.Web.Pages.Admissions.CreateModel
 @using TwoBAble.Core.Admissions
+@using TwoBAble.Web.Infrastructure
 @{
     ViewData["Title"] = Model.Existing is null ? "Staff admission form" : "Edit admission details";
     var app = Model.Existing;
     var age = Model.Input.DateOfBirth is DateOnly dob ? DateTime.Today.Year - dob.Year - (DateTime.Today.Date < dob.ToDateTime(TimeOnly.MinValue) ? 1 : 0) : (int?)null;
 }
-<div class="page-heading"><div><p class="eyebrow">Staff-managed intake · @(app?.ApplicationNumber ?? "New draft")</p><h1>@(app is null ? "Admission form" : "Edit admission details")</h1><p class="page-intro">Application date: @Model.Input.ApplicationDate.ToString("dd MMM yyyy"). @(app is null ? "Save a draft and return later." : $"Current status: {app.Status}.") A Student ID is assigned only after approval.</p></div>@if (app is null) { <a asp-page="Index" class="btn btn-outline-secondary">Cancel</a> } else { <a asp-page="Details" asp-route-id="@app.Id" class="btn btn-outline-secondary">Cancel</a> }</div>
+<div class="page-heading"><div><p class="eyebrow">Staff-managed intake · @(app?.ApplicationNumber ?? "New draft")</p><h1>@(app is null ? "Admission form" : "Edit admission details")</h1><p class="page-intro">Application date: @((app?.ApplicationDate ?? DateOnly.FromDateTime(DateTime.Today)).ToString("dd MMM yyyy")). @(app is null ? "Save a draft and return later." : $"Current status: {app.Status}.") A Student ID is assigned only after approval.</p></div>@if (app is null) { <a asp-page="Index" class="btn btn-outline-secondary">Cancel</a> } else { <a asp-page="Details" asp-route-id="@app.Id" class="btn btn-outline-secondary">Cancel</a> }</div>
 <div class="mb-3"><a asp-page="BlankPrint" class="btn btn-outline-primary">Print new blank form</a></div>
-<form method="post" enctype="multipart/form-data" class="admission-form">
-    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+<nav class="admission-stepper" aria-label="Admission steps">
+    <ol>
+        @for (var number = 1; number <= AdmissionWizard.Steps.Length; number++)
+        {
+            var title = AdmissionWizard.Steps[number - 1];
+            var separator = title.IndexOf(". ", StringComparison.Ordinal);
+            var shortTitle = separator < 0 ? title : title[(separator + 2)..];
+            var urduTitle = AdmissionTranslations.GetUrdu(title);
+            <li class="@(Model.Step == number ? "current" : "") @(app?.CompletedStep >= number ? "completed" : "")">
+                @if (app is not null && Model.Step != number &&
+                    (app.Status != AdmissionStatus.Draft || number <= app.CompletedStep + 1))
+                {
+                    <a asp-page="Create" asp-route-id="@app.Id" asp-route-step="@number"><span class="step-number">@number</span><span>@shortTitle @if (urduTitle is not null) { <small class="urdu-text" lang="ur" dir="rtl">@urduTitle</small> }</span></a>
+                }
+                else
+                {
+                    <span class="step-item" aria-current="@(Model.Step == number ? "step" : null)"><span class="step-number">@number</span><span>@shortTitle @if (urduTitle is not null) { <small class="urdu-text" lang="ur" dir="rtl">@urduTitle</small> }</span></span>
+                }
+            </li>
+        }
+    </ol>
+</nav>
+@if (TempData["SuccessMessage"] is string saved) { <div class="alert alert-success">@saved</div> }
+<form method="post" enctype="multipart/form-data" class="admission-form" id="admission-wizard">
+    <input type="hidden" name="step" value="@Model.Step" />
+    <p class="wizard-position">Step @Model.Step of @AdmissionWizard.ReviewStep</p>
+    <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+    @if (!ViewData.ModelState.IsValid && (Model.Step == 1 || Model.Step == 8))
+    {
+        <p class="form-hint">If you selected files, choose them again before saving.</p>
+    }
+    @if (Model.Step == 1)
+    {
     <section class="form-section"><h2>@await Html.PartialAsync("_AdmissionLabel", "1. Child's details")</h2><div class="form-grid">
         <div class="mb-3"><label asp-for="Input.AcademicYear" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Academic year / session")</label><input asp-for="Input.AcademicYear" class="form-control" placeholder="e.g. 2026-2027" dir="auto"/><span asp-validation-for="Input.AcademicYear" class="text-danger"></span></div>
         <div class="mb-3"><label asp-for="Input.ChildFullName" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Full name as per official documents")</label><input asp-for="Input.ChildFullName" class="form-control" dir="auto"/><span asp-validation-for="Input.ChildFullName" class="text-danger"></span></div>
@@ -19,8 +51,15 @@
         <div class="mb-3"><label asp-for="Input.Nationality" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Nationality / citizenship")</label><input asp-for="Input.Nationality" class="form-control" dir="auto"/></div>
         <div class="mb-3"><label asp-for="Input.Religion" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Religion (optional, only if required by school policy)")</label><input asp-for="Input.Religion" class="form-control" dir="auto"/></div>
         <div class="mb-3"><label asp-for="Input.ChildPhotograph" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Child photograph")</label><input asp-for="Input.ChildPhotograph" type="file" class="form-control" accept=".jpg,.jpeg,.png"/><span class="form-text">JPG or PNG, up to 10 MB. <span class="urdu-text" lang="ur" dir="rtl">JPG یا PNG، زیادہ سے زیادہ 10 ایم بی۔</span></span></div>
+        @if (app?.Documents.Any(x => x.DocumentType == AdmissionDocumentType.ChildPhotograph) == true)
+        {
+            <div class="mb-3"><p class="form-label">Current photograph</p><img class="admission-details-photo" src="@Url.Page("/Admissions/Details", "Photo", new { id = app.Id })" alt="Current child photograph" /></div>
+        }
     </div></section>
+    }
 
+    @if (Model.Step == 2)
+    {
     <section class="form-section"><h2>@await Html.PartialAsync("_AdmissionLabel", "2. Special needs and medical information")</h2><p class="form-hint">Limit notes to information needed to support and safely care for the child. <span class="urdu-text" lang="ur" dir="rtl">صرف بچے کی معاونت اور محفوظ دیکھ بھال کے لیے ضروری معلومات لکھیں۔</span></p><div class="form-grid">
         <div class="mb-3"><label asp-for="Input.PrimaryDiagnosis" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Primary diagnosis / disability category")</label><select asp-for="Input.PrimaryDiagnosis" class="form-select"><option value="">Select or enter Other below / منتخب کریں یا دیگر کی تفصیل لکھیں</option><option value="Autism spectrum disorder">Autism spectrum disorder / آٹزم اسپیکٹرم ڈس آرڈر</option><option value="Intellectual disability">Intellectual disability / ذہنی معذوری</option><option value="Down syndrome">Down syndrome / ڈاؤن سنڈروم</option><option value="Cerebral palsy">Cerebral palsy / دماغی فالج</option><option value="Hearing impairment">Hearing impairment / سماعت کی کمزوری</option><option value="Visual impairment">Visual impairment / بصارت کی کمزوری</option><option value="Speech and language disorder">Speech and language disorder / بولنے اور زبان کی خرابی</option><option value="Multiple disabilities">Multiple disabilities / متعدد معذوریاں</option><option value="Other">Other / دیگر</option></select></div>
         <div class="mb-3"><label asp-for="Input.OtherDiagnosis" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Other diagnosis / details")</label><input asp-for="Input.OtherDiagnosis" class="form-control" dir="auto"/></div>
@@ -33,9 +72,12 @@
         <div class="mb-3"><label asp-for="Input.AllergiesAndMedicalAlerts" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Allergies or medical alerts")</label><textarea asp-for="Input.AllergiesAndMedicalAlerts" class="form-control" rows="2" dir="auto"></textarea></div>
         <div class="mb-3"><label asp-for="Input.EmergencyMedicalInformation" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Emergency medical information")</label><textarea asp-for="Input.EmergencyMedicalInformation" class="form-control" rows="2" dir="auto"></textarea></div>
         <div class="mb-3"><label asp-for="Input.PreferredHospital" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Hospital preference (if any)")</label><input asp-for="Input.PreferredHospital" class="form-control" dir="auto"/></div>
-        <div class="mb-3"><label asp-for="Input.MedicalReport" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Disability certificate / medical reports")</label><input asp-for="Input.MedicalReport" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png"/><span class="form-text">PDF, JPG or PNG, up to 10 MB. <span class="urdu-text" lang="ur" dir="rtl">JPG یا PNG، زیادہ سے زیادہ 10 ایم بی۔</span></span></div>
-    </div></section>
 
+    </div></section>
+    }
+
+    @if (Model.Step == 3)
+    {
     <section class="form-section"><h2>@await Html.PartialAsync("_AdmissionLabel", "3. Parent and guardian details")</h2><div class="form-grid">
         <div class="subform"><h3>@await Html.PartialAsync("_AdmissionLabel", "Father")</h3><label asp-for="Input.FatherName" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Full name")</label><input asp-for="Input.FatherName" class="form-control mb-2" dir="auto"/><label asp-for="Input.FatherOccupation" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Occupation")</label><input asp-for="Input.FatherOccupation" class="form-control mb-2" dir="auto"/><label asp-for="Input.FatherMobile" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Mobile")</label><input asp-for="Input.FatherMobile" class="form-control mb-2" dir="auto"/><label asp-for="Input.FatherEmail" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Email")</label><input asp-for="Input.FatherEmail" class="form-control" dir="auto"/></div>
         <div class="subform"><h3>@await Html.PartialAsync("_AdmissionLabel", "Mother")</h3><label asp-for="Input.MotherName" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Full name")</label><input asp-for="Input.MotherName" class="form-control mb-2" dir="auto"/><label asp-for="Input.MotherOccupation" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Occupation")</label><input asp-for="Input.MotherOccupation" class="form-control mb-2" dir="auto"/><label asp-for="Input.MotherMobile" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Mobile")</label><input asp-for="Input.MotherMobile" class="form-control mb-2" dir="auto"/><label asp-for="Input.MotherEmail" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Email")</label><input asp-for="Input.MotherEmail" class="form-control" dir="auto"/></div>
@@ -43,7 +85,10 @@
     <div class="form-check my-3"><input asp-for="Input.HasSeparateGuardian" class="form-check-input"/><label asp-for="Input.HasSeparateGuardian" class="form-check-label">@await Html.PartialAsync("_AdmissionLabel", "A legal guardian is different from the parents")</label></div>
     <div class="form-grid"><div class="mb-3"><label asp-for="Input.GuardianName" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Legal guardian name")</label><input asp-for="Input.GuardianName" class="form-control" dir="auto"/></div><div class="mb-3"><label asp-for="Input.GuardianRelationship" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Relationship")</label><input asp-for="Input.GuardianRelationship" class="form-control" dir="auto"/></div><div class="mb-3"><label asp-for="Input.GuardianMobile" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Guardian mobile")</label><input asp-for="Input.GuardianMobile" class="form-control" dir="auto"/></div><div class="mb-3"><label asp-for="Input.GuardianEmail" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Guardian email")</label><input asp-for="Input.GuardianEmail" class="form-control" dir="auto"/></div></div>
     </section>
+    }
 
+    @if (Model.Step == 4)
+    {
     <section class="form-section"><h2>@await Html.PartialAsync("_AdmissionLabel", "4. Family, address and fee category")</h2><div class="form-grid">
         <div class="mb-3"><label asp-for="Input.ResidentialAddress" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Residential address")</label><textarea asp-for="Input.ResidentialAddress" class="form-control" rows="2" dir="auto"></textarea><span asp-validation-for="Input.ResidentialAddress" class="text-danger"></span></div>
         <div class="mb-3"><label asp-for="Input.ResidentialCity" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "City")</label><input asp-for="Input.ResidentialCity" class="form-control" dir="auto"/></div>
@@ -53,22 +98,65 @@
     <div class="form-check my-3"><input asp-for="Input.PermanentSame" class="form-check-input"/><label asp-for="Input.PermanentSame" class="form-check-label">@await Html.PartialAsync("_AdmissionLabel", "Permanent address is the same as residential address")</label></div>
     <div class="form-grid"><div class="mb-3"><label asp-for="Input.PermanentAddress" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Permanent address (if different)")</label><textarea asp-for="Input.PermanentAddress" class="form-control" rows="2" dir="auto"></textarea></div><div class="mb-3"><label asp-for="Input.PermanentCity" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Permanent city")</label><input asp-for="Input.PermanentCity" class="form-control" dir="auto"/></div><div class="mb-3"><label asp-for="Input.PermanentProvince" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Permanent state / province")</label><input asp-for="Input.PermanentProvince" class="form-control" dir="auto"/></div><div class="mb-3"><label asp-for="Input.PermanentPostalCode" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Permanent postal code")</label><input asp-for="Input.PermanentPostalCode" class="form-control" dir="auto"/></div></div>
     <div class="form-grid"><div class="mb-3"><label asp-for="Input.PreferredContactPerson" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Preferred contact person")</label><input asp-for="Input.PreferredContactPerson" class="form-control" dir="auto"/></div><div class="mb-3"><label asp-for="Input.PreferredContactNumber" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Preferred contact number")</label><input asp-for="Input.PreferredContactNumber" class="form-control" dir="auto"/></div><div class="mb-3"><label asp-for="Input.CommunicationMode" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Preferred communication mode")</label><select asp-for="Input.CommunicationMode" asp-items="TwoBAble.Web.Infrastructure.AdmissionTranslations.BilingualOptions(Html.GetEnumSelectList<CommunicationMode>())" class="form-select"><option value="">Select / منتخب کریں</option></select></div></div>
-    <div class="form-grid"><div class="mb-3"><label asp-for="Input.FeeCategory" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Requested fee category")</label><select asp-for="Input.FeeCategory" asp-items="TwoBAble.Web.Infrastructure.AdmissionTranslations.BilingualOptions(Html.GetEnumSelectList<FeeCategory>())" class="form-select"></select><span class="form-text">Support is reviewed and approved separately by the school. <span class="urdu-text" lang="ur" dir="rtl">مالی معاونت کا جائزہ اور منظوری اسکول الگ سے دیتا ہے۔</span></span></div><div class="mb-3"><label asp-for="Input.FamilyIncomeSource" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Family income source (for supported categories)")</label><input asp-for="Input.FamilyIncomeSource" class="form-control" dir="auto"/></div><div class="mb-3"><label asp-for="Input.SupportEvidenceNotes" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Income / support evidence notes")</label><textarea asp-for="Input.SupportEvidenceNotes" class="form-control" rows="2" dir="auto"></textarea></div><div class="mb-3"><label asp-for="Input.IncomeProof" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Income proof (required for partial/full support)")</label><input asp-for="Input.IncomeProof" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png"/></div></div>
+    <div class="form-grid"><div class="mb-3"><label asp-for="Input.FeeCategory" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Requested fee category")</label><select asp-for="Input.FeeCategory" asp-items="TwoBAble.Web.Infrastructure.AdmissionTranslations.BilingualOptions(Html.GetEnumSelectList<FeeCategory>())" class="form-select"></select><span class="form-text">Support is reviewed and approved separately by the school. <span class="urdu-text" lang="ur" dir="rtl">مالی معاونت کا جائزہ اور منظوری اسکول الگ سے دیتا ہے۔</span></span></div><div class="mb-3"><label asp-for="Input.FamilyIncomeSource" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Family income source (for supported categories)")</label><input asp-for="Input.FamilyIncomeSource" class="form-control" dir="auto"/></div><div class="mb-3"><label asp-for="Input.SupportEvidenceNotes" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Income / support evidence notes")</label><textarea asp-for="Input.SupportEvidenceNotes" class="form-control" rows="2" dir="auto"></textarea></div></div>
     </section>
+    }
 
+    @if (Model.Step == 5)
+    {
     <section class="form-section"><h2>@await Html.PartialAsync("_AdmissionLabel", "5. Siblings")</h2><div class="form-grid"><div class="mb-3"><label asp-for="Input.SiblingCount" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Number of siblings")</label><input asp-for="Input.SiblingCount" class="form-control" dir="auto"/><span asp-validation-for="Input.SiblingCount" class="text-danger"></span></div><div class="mb-3"><label asp-for="Input.SiblingDetails" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Sibling details")</label><textarea asp-for="Input.SiblingDetails" class="form-control" rows="3" placeholder="Name, age, school/status, and any special needs" dir="auto"></textarea></div></div><div class="form-check mb-2"><input asp-for="Input.HasSiblingAtSchool" class="form-check-input"/><label asp-for="Input.HasSiblingAtSchool" class="form-check-label">@await Html.PartialAsync("_AdmissionLabel", "A sibling is already studying at 2 B Able")</label></div><div class="mb-3"><label asp-for="Input.EnrolledSiblingDetails" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Sibling name / class at this school")</label><input asp-for="Input.EnrolledSiblingDetails" class="form-control" dir="auto"/></div></section>
+    }
 
+    @if (Model.Step == 6)
+    {
     <section class="form-section"><h2>@await Html.PartialAsync("_AdmissionLabel", "6. Educational and developmental history")</h2><div class="form-grid"><div class="mb-3"><label asp-for="Input.PreviousInstitution" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Previous school, daycare or therapy centre")</label><input asp-for="Input.PreviousInstitution" class="form-control" dir="auto"/></div><div class="mb-3"><label asp-for="Input.ReasonForLeaving" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Reason for leaving")</label><input asp-for="Input.ReasonForLeaving" class="form-control" dir="auto"/></div></div><div class="mb-3"><label asp-for="Input.DevelopmentalHistory" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Developmental milestones / areas of concern")</label><textarea asp-for="Input.DevelopmentalHistory" class="form-control" rows="3" placeholder="Communication, motor, social, self-help, behaviour, etc." dir="auto"></textarea></div><div class="mb-3"><label asp-for="Input.BehaviouralConcerns" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Behavioural concerns school should know about")</label><textarea asp-for="Input.BehaviouralConcerns" class="form-control" rows="3" dir="auto"></textarea></div></section>
+    }
 
+    @if (Model.Step == 7)
+    {
     <section class="form-section"><h2>@await Html.PartialAsync("_AdmissionLabel", "7. Consents and declaration")</h2><div class="form-check mb-2"><input asp-for="Input.MedicalEmergencyConsent" class="form-check-input"/><label asp-for="Input.MedicalEmergencyConsent" class="form-check-label">@await Html.PartialAsync("_AdmissionLabel", "I consent to emergency medical treatment for my child when I cannot be reached.")</label></div><div class="mb-3"><label asp-for="Input.PhotoVideoConsent" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Photo / video consent")</label><select asp-for="Input.PhotoVideoConsent" asp-items="TwoBAble.Web.Infrastructure.AdmissionTranslations.BilingualOptions(Html.GetEnumSelectList<MediaConsent>())" class="form-select"></select><span class="form-text">No consent, internal school use, and public promotion are separate choices. <span class="urdu-text" lang="ur" dir="rtl">عدم رضامندی، اسکول کے اندر استعمال اور عوامی تشہیر الگ الگ اختیارات ہیں۔</span></span></div><div class="form-check mb-2"><input asp-for="Input.TherapistInformationSharingConsent" class="form-check-input"/><label asp-for="Input.TherapistInformationSharingConsent" class="form-check-label">@await Html.PartialAsync("_AdmissionLabel", "I consent to sharing relevant information with the child's therapists / specialists.")</label></div><div class="form-check mb-3"><input asp-for="Input.InformationDeclaredTrue" class="form-check-input"/><label asp-for="Input.InformationDeclaredTrue" class="form-check-label">@await Html.PartialAsync("_AdmissionLabel", "I declare that the information provided is true.")</label></div><div class="form-grid"><div class="mb-3"><label asp-for="Input.SignatoryName" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Parent / guardian signature name")</label><input asp-for="Input.SignatoryName" class="form-control" dir="auto"/></div><div class="mb-3"><label asp-for="Input.DeclarationDate" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Signature date")</label><input asp-for="Input.DeclarationDate" class="form-control" dir="auto"/></div></div><div class="mb-3"><label asp-for="Input.OtherInformation" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Any other information the school should know")</label><textarea asp-for="Input.OtherInformation" class="form-control" rows="3" dir="auto"></textarea></div></section>
+    }
 
-    <section class="form-section"><h2>@await Html.PartialAsync("_AdmissionLabel", "8. Documents")</h2><p class="form-hint">Files are stored outside the public web folder and can be downloaded only by signed-in office staff. New uploads are added; existing documents are kept. <span class="urdu-text" lang="ur" dir="rtl">فائلیں عوامی ویب فولڈر سے باہر محفوظ ہوتی ہیں۔ صرف لاگ ان دفتری عملہ انہیں ڈاؤن لوڈ کر سکتا ہے۔ نئی فائلیں شامل ہوتی ہیں اور پرانی محفوظ رہتی ہیں۔</span></p>@if (app?.Documents.Count > 0) { <ul class="document-list">@foreach (var document in app.Documents) { <li>@Html.DisplayFor(_ => document.DocumentType) · @document.OriginalFileName <a asp-page="Details" asp-route-id="@app.Id" asp-page-handler="Download" asp-route-documentId="@document.Id">Download</a></li> }</ul> }<div class="form-grid"><div class="mb-3"><label asp-for="Input.BirthCertificate" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Birth certificate / proof of age")</label><input asp-for="Input.BirthCertificate" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png"/></div><div class="mb-3"><label asp-for="Input.AddressProof" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Proof of address")</label><input asp-for="Input.AddressProof" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png"/></div><div class="mb-3"><label asp-for="Input.PreviousSchoolRecord" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Previous school record / leaving certificate")</label><input asp-for="Input.PreviousSchoolRecord" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png"/></div><div class="mb-3"><label asp-for="Input.ImmunisationRecord" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Immunisation record")</label><input asp-for="Input.ImmunisationRecord" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png"/></div></div></section>
+    @if (Model.Step == 8)
+    {
+    <section class="form-section"><h2>@await Html.PartialAsync("_AdmissionLabel", "8. Documents")</h2><p class="form-hint">Files are stored outside the public web folder and can be downloaded only by signed-in office staff. New uploads are added; existing documents are kept. <span class="urdu-text" lang="ur" dir="rtl">فائلیں عوامی ویب فولڈر سے باہر محفوظ ہوتی ہیں۔ صرف لاگ ان دفتری عملہ انہیں ڈاؤن لوڈ کر سکتا ہے۔ نئی فائلیں شامل ہوتی ہیں اور پرانی محفوظ رہتی ہیں۔</span></p>@if (app?.Documents.Count > 0) { <ul class="document-list">@foreach (var document in app.Documents) { <li>@Html.DisplayFor(_ => document.DocumentType) · @document.OriginalFileName <a asp-page="Details" asp-route-id="@app.Id" asp-page-handler="Download" asp-route-documentId="@document.Id">Download</a></li> }</ul> }<div class="form-grid"><div class="mb-3"><label asp-for="Input.MedicalReport" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Disability certificate / medical reports")</label><input asp-for="Input.MedicalReport" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png"/><span class="form-text">PDF, JPG or PNG, up to 10 MB. <span class="urdu-text" lang="ur" dir="rtl">JPG یا PNG، زیادہ سے زیادہ 10 ایم بی۔</span></span></div><div class="mb-3"><label asp-for="Input.IncomeProof" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Income proof (required for partial/full support)")</label><input asp-for="Input.IncomeProof" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png"/></div><div class="mb-3"><label asp-for="Input.BirthCertificate" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Birth certificate / proof of age")</label><input asp-for="Input.BirthCertificate" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png"/></div><div class="mb-3"><label asp-for="Input.AddressProof" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Proof of address")</label><input asp-for="Input.AddressProof" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png"/></div><div class="mb-3"><label asp-for="Input.PreviousSchoolRecord" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Previous school record / leaving certificate")</label><input asp-for="Input.PreviousSchoolRecord" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png"/></div><div class="mb-3"><label asp-for="Input.ImmunisationRecord" class="form-label">@await Html.PartialAsync("_AdmissionLabel", "Immunisation record")</label><input asp-for="Input.ImmunisationRecord" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png"/></div></div></section>
+    }
 
     @if (app is not null) { <input type="hidden" name="id" value="@app.Id" dir="auto"/> }
-    <div class="form-actions"><a asp-page="Index" class="btn btn-link">Back to admissions</a>@if (app is null || app.Status == AdmissionStatus.Draft) { <button type="submit" name="command" value="draft" class="btn btn-outline-primary">Save draft</button><button type="submit" name="command" value="submit" class="btn btn-primary">Submit for review</button> } else { <button type="submit" name="command" value="edit" class="btn btn-primary">Save admission details</button> }</div>
+    @if (Model.Step == AdmissionWizard.ReviewStep && app is not null)
+    {
+        <partial name="_AdmissionWizardReview" model="@app" />
+    }
+    <div class="form-actions wizard-actions">
+        @if (Model.Step < AdmissionWizard.ReviewStep)
+        {
+            <button type="submit" name="command" value="next" class="btn btn-primary wizard-primary">Save &amp; next</button>
+        }
+        else if (app?.Status == AdmissionStatus.Draft)
+        {
+            <button type="submit" name="command" value="submit" class="btn btn-primary wizard-primary">Submit for review</button>
+        }
+        else
+        {
+            <button type="submit" name="command" value="finish" class="btn btn-primary wizard-primary">Finish editing</button>
+        }
+        @if (Model.Step > 1)
+        {
+            <button type="submit" name="command" value="back" class="btn btn-outline-secondary">Save &amp; previous</button>
+        }
+        <button type="submit" name="command" value="exit" class="btn btn-outline-primary">Save &amp; exit</button>
+    </div>
 </form>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> <script>
     (() => {
+        const form = document.getElementById("admission-wizard");
+        let dirty = false;
+        form?.addEventListener("input", () => dirty = true);
+        form?.addEventListener("change", () => dirty = true);
+        form?.addEventListener("submit", () => dirty = false);
+        window.addEventListener("beforeunload", event => {
+            if (dirty) { event.preventDefault(); event.returnValue = ""; }
+        });
         const dateInput = document.getElementById("Input_DateOfBirth");
         const ageLabel = document.getElementById("child-age");
         if (!dateInput || !ageLabel) return;

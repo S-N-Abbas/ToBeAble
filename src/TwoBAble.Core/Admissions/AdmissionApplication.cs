@@ -9,6 +9,8 @@ public sealed class AdmissionApplication
     public DateOnly ApplicationDate { get; set; }
     public string? AcademicYear { get; set; }
     public AdmissionStatus Status { get; set; } = AdmissionStatus.Draft;
+    public int CurrentStep { get; set; } = 1;
+    public int CompletedStep { get; set; }
 
     public string? ChildFullName { get; set; }
     public DateOnly? DateOfBirth { get; set; }

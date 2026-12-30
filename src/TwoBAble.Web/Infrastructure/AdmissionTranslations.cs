@@ -111,6 +111,7 @@ public static class AdmissionTranslations
         ["Profound"] = "انتہائی شدید",
         ["Phone Call"] = "فون کال",
         ["9. Office use only"] = "صرف دفتری استعمال کے لیے",
+        ["Review and submit"] = "جائزہ اور جمع کرائیں",
         ["Admission and office details"] = "داخلے اور دفتر کی معلومات",
         ["Autism spectrum disorder"] = "آٹزم اسپیکٹرم ڈس آرڈر",
         ["Intellectual disability"] = "ذہنی معذوری",
