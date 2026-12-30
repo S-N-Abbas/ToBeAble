@@ -5,6 +5,7 @@
     ViewData["Title"] = "Admissions";
 }
 <div class="page-heading"><div><p class="eyebrow">Staff-managed intake</p><h1>Admission forms</h1><p class="page-intro">Save staff-entered forms as drafts, review them, and create a student record only after approval.</p></div><a class="btn btn-primary" asp-page="Create">Start admission form</a></div>
+<div class="mb-3"><a asp-page="BlankPrint" class="btn btn-outline-primary">Print new blank form</a></div>
 <form method="get" class="search-panel"><label class="form-label" for="search">Search by application number or child name</label><div class="search-row"><input id="search" name="search" value="@Model.Search" class="form-control"/><select class="form-select" name="status" asp-items="Html.GetEnumSelectList<AdmissionStatus>()"><option value="">All statuses</option></select><button class="btn btn-outline-primary">Filter</button></div></form>
 <section class="records-panel"><div class="records-panel-heading"><strong>@Model.Applications.Count</strong><span>form(s) shown</span></div>
 @if (Model.Applications.Count == 0) { <div class="empty-state"><h2>No admission forms found</h2><p>Start a staff-entered form and save it as a draft.</p><a asp-page="Create" class="btn btn-primary">Start admission form</a></div> }

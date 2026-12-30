@@ -1,0 +1,12 @@
+@inject IWebHostEnvironment Environment
+@if (System.IO.File.Exists(System.IO.Path.Combine(Environment.WebRootPath, "fonts", "JameelNooriNastaleeq.ttf")))
+{
+    <style>
+        @@font-face {
+            font-family: "School Urdu";
+            src: url("@Url.Content("~/fonts/JameelNooriNastaleeq.ttf")") format("truetype");
+            font-display: swap;
+            unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+        }
+    </style>
+}

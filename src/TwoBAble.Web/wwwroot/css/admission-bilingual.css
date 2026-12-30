@@ -1,0 +1,39 @@
+@font-face {
+    font-family: "Jameel Urdu";
+    src: local("Jameel Noori Nastaleeq"), local("Jameel Noori Nastaleeq Regular");
+    font-display: swap;
+    unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+.urdu-text, .admission-form input[dir="auto"], .admission-form textarea[dir="auto"],
+.admission-form select, .admission-print-value {
+    font-family: "School Urdu", "Jameel Urdu", "Noto Nastaliq Urdu", "Urdu Typesetting", "Segoe UI", serif;
+}
+.urdu-text { direction: rtl; unicode-bidi: isolate; font-weight: 500; line-height: 2.1; }
+.admission-form .urdu-text, .bilingual-admission-print .admission-print-field-label .urdu-text,
+.bilingual-admission-print h1 .urdu-text, .bilingual-admission-print h2 .urdu-text,
+.admission-photo-box .urdu-text { display: block; text-align: left; }
+.admission-form label .urdu-text, .admission-print-field-label .urdu-text { color: #34505b; font-size: 1rem; }
+.admission-form h2 .urdu-text, .admission-form h3 .urdu-text,
+.bilingual-admission-print h1 .urdu-text, .bilingual-admission-print h2 .urdu-text { font-size: .9em; color: #34505b; }
+.admission-print-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1.2rem; }
+.admission-print-field { min-width: 0; }
+.admission-print-field.field-wide { grid-column: 1 / -1; }
+.admission-print-field-label { font-size: .82rem; font-weight: 650; color: #263e49; }
+.admission-print-value { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; line-height: 1.8; }
+.admission-photo-box { display: grid; width: 32mm; min-height: 40mm; align-content: center; padding: .4rem; border: 1px dashed #677b83; text-align: center; font-size: .75rem; }
+.admission-photo-box .urdu-text { text-align: center; }
+.handwriting-line { min-height: 9mm; border-bottom: 1px solid #81929a; }
+.print-choices, .print-check-line { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .9rem; }
+.print-choice { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; }
+.print-check-box { display: inline-block; width: 3.5mm; height: 3.5mm; flex: 0 0 3.5mm; border: 1px solid #526873; }
+.print-check-line { min-height: 8mm; font-size: .8rem; }
+@page admission { size: A4; margin: 14mm; }
+@media print {
+    .bilingual-admission-print { page: admission; color: #172d38; }
+    .bilingual-admission-print .admission-print-field { break-inside: avoid; }
+    .bilingual-admission-print .admission-print-section h2 { break-after: avoid; }
+    .bilingual-admission-print .admission-internal-section { break-before: page; border: 0; padding: 0; }
+    .bilingual-admission-print .urdu-text { color: #172d38; }
+    .bilingual-admission-print .admission-print-photo { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

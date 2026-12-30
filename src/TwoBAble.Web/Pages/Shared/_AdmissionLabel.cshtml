@@ -1,0 +1,9 @@
+@model string
+@{
+    var urdu = TwoBAble.Web.Infrastructure.AdmissionTranslations.GetUrdu(Model);
+}
+<span class="admission-label-en">@Model</span>
+@if (urdu is not null)
+{
+    <span class="urdu-text" lang="ur" dir="rtl">@urdu</span>
+}

@@ -1,0 +1,20 @@
+@page
+@model TwoBAble.Web.Pages.Admissions.BlankPrintModel
+@using TwoBAble.Web.Infrastructure
+@{
+    ViewData["Title"] = "Print blank admission form";
+}
+<div class="page-heading admission-print-actions">
+    <div><p class="eyebrow">Offline admission</p><h1>Blank admission form</h1><p class="page-intro">Print this form for parents or staff to complete by hand. The last section is for office use.</p></div>
+    <div class="d-flex gap-2"><button type="button" class="btn btn-primary" onclick="printBilingualAdmission()">Print blank form</button><a asp-page="Index" class="btn btn-outline-secondary">Back to admissions</a></div>
+</div>
+<partial name="_AdmissionPrintForm" model="@(new AdmissionPrintDocument(null))" />
+@section Scripts {
+    <script>
+        async function printBilingualAdmission() {
+            await document.fonts.ready;
+            await Promise.all([...document.querySelectorAll(".admission-print-document img")].map(image => image.decode().catch(() => {})));
+            window.print();
+        }
+    </script>
+}

@@ -1,0 +1,69 @@
+@using TwoBAble.Web.Infrastructure
+@model AdmissionPrintDocument
+<article class="details-panel admission-print-document bilingual-admission-print">
+    <partial name="_SchoolPrintHeader" />
+    <header class="admission-print-header">
+        <div class="admission-print-header-copy">
+            <h1><partial name="_AdmissionLabel" model="@("Student Admission Form")" /></h1>
+            @if (Model.IsBlank)
+            {
+                <p>Complete by hand. <span class="urdu-text" lang="ur" dir="rtl">ہاتھ سے مکمل کریں۔</span></p>
+            }
+        </div>
+        @if (Model.ChildPhotoDataUrl is not null)
+        {
+            <img class="admission-print-photo" src="@Model.ChildPhotoDataUrl" alt="Child photograph" />
+        }
+        else if (Model.IsBlank)
+        {
+            <div class="admission-photo-box"><partial name="_AdmissionLabel" model="@("Child photograph")" /></div>
+        }
+    </header>
+    @foreach (var printSection in AdmissionPrintContent.Build(Model.Application))
+    {
+        <section class="admission-print-section @(printSection.OfficeOnly ? "admission-internal-section" : "")">
+            <h2><partial name="_AdmissionLabel" model="@printSection.Title" /></h2>
+            <div class="admission-print-fields">
+                @foreach (var field in printSection.Fields)
+                {
+                    <div class="admission-print-field @(field.Lines > 1 || field.Choices?.Count > 4 ? "field-wide" : "")">
+                        <div class="admission-print-field-label"><partial name="_AdmissionLabel" model="@field.Label" /></div>
+                        @if (Model.IsBlank && field.Checklist)
+                        {
+                            <div class="print-check-line"><span class="print-check-box"></span> Attached <span class="urdu-text" lang="ur" dir="rtl">منسلک</span></div>
+                        }
+                        else if (Model.IsBlank && field.Choices is not null)
+                        {
+                            <div class="print-choices">
+                                @foreach (var choice in field.Choices)
+                                {
+                                    <span class="print-choice"><span class="print-check-box"></span> @choice
+                                        @if (AdmissionTranslations.GetUrdu(choice) is { } urdu)
+                                        {
+                                            <span class="urdu-text" lang="ur" dir="rtl">@urdu</span>
+                                        }
+                                    </span>
+                                }
+                            </div>
+                        }
+                        else if (Model.IsBlank || field.Label == "Parent / guardian signature")
+                        {
+                            @for (var line = 0; line < field.Lines; line++)
+                            {
+                                <div class="handwriting-line"></div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="admission-print-value" dir="auto">@(string.IsNullOrWhiteSpace(field.Value) ? "—" : field.Value)</div>
+                            @if (field.Choices is not null && field.Value is { } selected && AdmissionTranslations.GetUrdu(selected) is { } translated)
+                            {
+                                <div class="urdu-text" lang="ur" dir="rtl">@translated</div>
+                            }
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+    }
+</article>
